@@ -1708,7 +1708,7 @@ app.get('/', async function(req, res) {
     body += '.tab-content{display:none}.tab-content.active{display:block}'
 
     // Game card CSS
-    body += '.game-card{border:1px solid #444;padding:10px;border-radius:6px;cursor:pointer}.game-card:active{background:#1a1a1a}.game-header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.game-teams{font-weight:bold}.game-state{text-align:right;font-size:.85em;white-space:nowrap}.game-pitchers{font-size:.85em;color:#aaa;margin-top:2px}.game-feeds{margin-top:6px}.game-feeds a{display:inline-block;padding:6px 10px;margin:2px;border:1px solid #555;border-radius:4px;text-decoration:none;color:darkgray;font-size:.9em;min-height:32px;line-height:32px}.game-feeds a:active{background:#333}.game-card.freegame,.game-card.freegame a{color:green}.game-card .game-feeds{display:none}.game-card .feed-count{font-size:.75em;color:#666;margin-left:auto;white-space:nowrap}.game-card.blackout-game{opacity:0.5}.game-badge{display:flex;justify-content:flex-end;margin-top:4px}.game-badge span{font-size:.7em;padding:2px 8px;border-radius:10px;text-transform:uppercase;letter-spacing:.5px;font-weight:bold}.badge-live{background:#1b5e20;color:#4caf50}.badge-delayed{background:#4a3800;color:#ffc107}.badge-final{background:#333;color:#999}.badge-upcoming{background:#0d2137;color:#5c9fd4}.badge-postponed{background:#4a1010;color:#ef5350}.badge-suspended{background:#4a2800;color:#ff9800}'
+    body += '.game-card{border:1px solid #444;padding:10px;border-radius:6px;cursor:pointer}.game-card:active{background:#1a1a1a}.game-header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.game-teams{font-weight:bold}.game-state{text-align:right;font-size:.85em;white-space:nowrap}.game-pitchers{font-size:.85em;color:#aaa;margin-top:2px;display:flex;justify-content:space-between;align-items:center}.game-feeds{margin-top:6px}.game-feeds a{display:inline-block;padding:6px 10px;margin:2px;border:1px solid #555;border-radius:4px;text-decoration:none;color:darkgray;font-size:.9em;min-height:32px;line-height:32px}.game-feeds a:active{background:#333}.game-card.freegame,.game-card.freegame a{color:green}.game-card .game-feeds{display:none}.game-card .feed-count{font-size:.75em;color:#666;margin-left:auto;white-space:nowrap}.game-card.blackout-game{opacity:0.5}.game-badge{margin-left:auto}.game-badge span{font-size:.7em;padding:2px 8px;border-radius:10px;text-transform:uppercase;letter-spacing:.5px;font-weight:bold}.badge-live{background:#1b5e20;color:#4caf50}.badge-delayed{background:#4a3800;color:#ffc107}.badge-final{background:#333;color:#999}.badge-upcoming{background:#0d2137;color:#5c9fd4}.badge-postponed{background:#4a1010;color:#ef5350}.badge-suspended{background:#4a2800;color:#ff9800}'
 
     // Game detail modal CSS
     body += '#gameModal{display:none;position:fixed;z-index:2;left:0;top:0;width:100%;height:100%;background-color:rgba(0,0,0,0.6)}#gameModal .modal-content{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);height:calc(100vh - 200px);overflow-y:auto;-webkit-overflow-scrolling:touch;background-color:#111;padding:14px;border:1px solid #555;width:min(380px,calc(100vw - 24px));max-width:calc(100vw - 24px);color:lightgray;box-sizing:border-box;border-radius:8px}#gameModal .modal-teams{font-weight:bold;font-size:1.1em}#gameModal .modal-state{font-size:.9em;color:#aaa;margin-top:2px}#gameModal .modal-pitchers{font-size:.9em;color:#aaa;margin-top:2px}#gameModal .close-game{color:lightgray;float:right;font-size:28px;font-weight:bold;cursor:pointer;line-height:1}#gameModal .close-game:hover{color:white}#gameModal .game-feeds{display:block!important;margin-top:10px;font-size:0}#gameModal .feed-entry{display:block;font-size:1rem;padding:2px 0}#gameModal .feed-entry a{display:block;padding:8px 12px;margin:3px 0;font-size:.95rem;border:1px solid #555;border-radius:6px;box-sizing:border-box}#gameModal .feed-inactive{display:block;padding:8px 12px;margin:3px 0;font-size:.95rem;border:1px solid #333;border-radius:6px;color:#555;box-sizing:border-box}#gameModal .blackout{display:block}#gameModal .blackout a{display:block;padding:8px 12px;margin:3px 0;font-size:.95rem;border:1px solid #555;border-radius:6px;box-sizing:border-box}#gameModal .game-feeds>a{display:block;font-size:.95rem;padding:8px 12px;margin:3px 0;border:1px solid #555;border-radius:6px;box-sizing:border-box}#gameModal .game-feeds .tooltip{border-bottom:none;display:block}#gameModal .game-feeds span,#gameModal .game-feeds br{font-size:.95rem}'
@@ -2352,7 +2352,6 @@ app.get('/', async function(req, res) {
         }
         body += '<div class="' + cardClass + '"' + fav_style + ' onclick="openGameModal(this)">'
         body += '<div class="game-header"><span class="game-teams">' + description + teams + '</span><span class="game-state">' + state.replace(/<br\/>/g, ' ').replace(/^ /, '') + '</span></div>'
-        if ( pitchers ) body += '<div class="game-pitchers">' + pitchers + '</div>'
         let badgeClass = 'badge-upcoming'
         let badgeText = 'Upcoming'
         if ( detailedState == 'Postponed' ) {
@@ -2366,7 +2365,12 @@ app.get('/', async function(req, res) {
         } else if ( abstractGameState == 'Final' ) {
           badgeClass = 'badge-final'; badgeText = 'Final'
         }
-        body += '<div class="game-badge"><span class="' + badgeClass + '">' + badgeText + '</span></div>'
+        let badgeHTML = '<span class="game-badge"><span class="' + badgeClass + '">' + badgeText + '</span></span>'
+        if ( pitchers ) {
+          body += '<div class="game-pitchers">' + pitchers + badgeHTML + '</div>'
+        } else {
+          body += '<div class="game-pitchers">' + badgeHTML + '</div>'
+        }
         body += '<div class="game-feeds">'
 
         // Check if Winter League / MiLB game first
