@@ -1622,7 +1622,7 @@ app.get('/', async function(req, res) {
 
     var cache_data = await session.getDayData(gameDate, false, level_ids, team_ids)
 
-    var linkType = VALID_LINK_TYPES[0]
+    var linkType = session.returnValidItem(session.data.linkType, VALID_LINK_TYPES)
     if ( req.query.linkType ) {
       linkType = req.query.linkType
       session.setLinkType(linkType)
@@ -1695,13 +1695,58 @@ app.get('/', async function(req, res) {
       content_protect_b = '&content_protect=' + content_protect
     }
 
-    var body = '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta http-equiv="Content-type" content="text/html;charset=UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,shrink-to-fit=no"><title>' + appname + '</title><link rel="icon" href="favicon.svg' + content_protect_a + '"><style type="text/css">input[type=text],input[type=button]{-webkit-appearance:none;-webkit-border-radius:0}body{width:480px;color:lightgray;background-color:black;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:none}a{color:darkgray}button{color:lightgray;background-color:black}button.default{color:black;background-color:lightgray}table{width:100%;pad}table,th,td{border:1px solid darkgray;border-collapse:collapse}th,td{padding:5px}.tinytext,textarea,input[type="number"]{font-size:.8em}textarea{width:380px}.freegame,.freegame a{color:green}.blackout,.blackout a{text-decoration:line-through}'
+    var body = '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta http-equiv="Content-type" content="text/html;charset=UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,shrink-to-fit=no,viewport-fit=cover"><meta name="theme-color" content="#000000"><title>' + appname + '</title><link rel="icon" href="favicon.svg' + content_protect_a + '"><link rel="manifest" href="' + http_root + '/manifest.json' + content_protect_a + '"><link rel="apple-touch-icon" href="favicon.svg' + content_protect_a + '"><style type="text/css">input[type=text],input[type=button]{-webkit-appearance:none;-webkit-border-radius:0}html{overflow-x:hidden}body{max-width:640px;width:100%;margin:0 auto;padding:0 8px 70px 8px;box-sizing:border-box;color:lightgray;background-color:black;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:none;overflow-wrap:break-word;word-wrap:break-word}a{color:darkgray}button{color:lightgray;background-color:black}button.default{color:black;background-color:lightgray}table{width:100%;max-width:100%;table-layout:fixed}table,th,td{border:1px solid darkgray;border-collapse:collapse}th,td{padding:5px;word-wrap:break-word;overflow-wrap:break-word}.tinytext,textarea,input[type="number"]{font-size:.8em}textarea{width:100%;max-width:380px;box-sizing:border-box}.freegame,.freegame a{color:green}'
 
     // Highlights CSS
-    body += '.modal{display:none;position:fixed;z-index:1;left:0;top:0;width:100%;height:100%;overflow:hidden;background-color:rgb(0,0,0);background-color:rgba(0,0,0,0.4)}.modal-content{position:absolute;top:100px;bottom:20px;left:50%;transform:translateX(-50%);background-color:#fefefe;padding:10px;border:1px solid #888;width:360px;overflow-y:auto;color:black}#highlights{overflow-y:auto;}#highlights a{color:black}.close{color:black;float:right;font-size:28px;font-weight:bold;}#highlights a:hover,#highlights a:focus,.close:hover,.close:focus{color:gray;text-decoration:none;cursor:pointer;}'
+    body += '.modal{display:none;position:fixed;z-index:1;left:0;top:0;width:100%;height:100%;overflow:hidden;background-color:rgb(0,0,0);background-color:rgba(0,0,0,0.4)}.modal-content{position:absolute;top:100px;bottom:20px;left:50%;transform:translateX(-50%);background-color:#fefefe;padding:10px;border:1px solid #888;width:min(360px,calc(100vw - 32px));max-width:calc(100vw - 32px);overflow-y:auto;color:black;box-sizing:border-box}#highlights{overflow-y:auto;}#highlights a{color:black}.close{color:black;float:right;font-size:28px;font-weight:bold;}#highlights a:hover,#highlights a:focus,.close:hover,.close:focus{color:gray;text-decoration:none;cursor:pointer;}'
 
     // Tooltip CSS
-    body += '.tooltip{position:relative;display:inline-block;border-bottom: 1px dotted gray;}.tooltip .tooltiptext{font-size:.8em;visibility:hidden;width:360px;background-color:gray;color:white;text-align:left;padding:5px;border-radius:6px;position:absolute;z-index:1;top:100%;left:75%;margin-left:-30px;}.tooltip:hover .tooltiptext{visibility:visible;}'
+    body += '.tooltip{position:relative;display:inline-block;border-bottom: 1px dotted gray;}.tooltip .tooltiptext{font-size:.8em;visibility:hidden;width:min(360px,85vw);max-width:calc(100vw - 32px);background-color:gray;color:white;text-align:left;padding:5px;border-radius:6px;position:absolute;z-index:1;top:100%;left:0;right:auto;}.tooltip:hover .tooltiptext{visibility:visible;}'
+
+    // Tab bar CSS
+    body += '.tab-bar{position:fixed;bottom:0;left:0;right:0;display:flex;background:#111;border-top:1px solid #333;z-index:10;padding-bottom:env(safe-area-inset-bottom)}.tab-bar button{flex:1;padding:10px 4px;background:none;border:none;color:gray;font-size:12px;text-align:center;cursor:pointer;min-height:44px}.tab-bar button.active{color:white;border-top:2px solid white}'
+    body += '.tab-content{display:none}.tab-content.active{display:block}'
+
+    // Game card CSS
+    body += '.game-card{border:1px solid #444;padding:10px;margin:6px 0;border-radius:6px;cursor:pointer}.game-card:active{background:#1a1a1a}.game-header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.game-teams{font-weight:bold}.game-state{text-align:right;font-size:.85em;white-space:nowrap}.game-pitchers{font-size:.85em;color:#aaa;margin-top:2px}.game-feeds{margin-top:6px}.game-feeds a{display:inline-block;padding:6px 10px;margin:2px;border:1px solid #555;border-radius:4px;text-decoration:none;color:darkgray;font-size:.9em;min-height:32px;line-height:32px}.game-feeds a:active{background:#333}.game-card.freegame,.game-card.freegame a{color:green}.game-card .game-feeds{display:none}.game-card .feed-count{font-size:.75em;color:#666;margin-left:auto;white-space:nowrap}.game-card.blackout-game{opacity:0.5}'
+
+    // Game detail modal CSS
+    body += '#gameModal{display:none;position:fixed;z-index:2;left:0;top:0;width:100%;height:100%;background-color:rgba(0,0,0,0.6);overflow-y:auto;-webkit-overflow-scrolling:touch}#gameModal .modal-content{position:relative;margin:80px auto 20px;background-color:#111;padding:14px;border:1px solid #555;width:min(380px,calc(100vw - 24px));max-width:calc(100vw - 24px);color:lightgray;box-sizing:border-box;border-radius:8px}#gameModal .modal-teams{font-weight:bold;font-size:1.1em}#gameModal .modal-state{font-size:.9em;color:#aaa;margin-top:2px}#gameModal .modal-pitchers{font-size:.9em;color:#aaa;margin-top:2px}#gameModal .close-game{color:lightgray;float:right;font-size:28px;font-weight:bold;cursor:pointer;line-height:1}#gameModal .close-game:hover{color:white}#gameModal .game-feeds{display:block!important;margin-top:10px;font-size:0}#gameModal .feed-entry{display:block;font-size:1rem;padding:2px 0}#gameModal .feed-entry a{display:block;padding:8px 12px;margin:3px 0;font-size:.95rem;border:1px solid #555;border-radius:6px;box-sizing:border-box}#gameModal .feed-inactive{display:block;padding:8px 12px;margin:3px 0;font-size:.95rem;border:1px solid #333;border-radius:6px;color:#555;box-sizing:border-box}#gameModal .feed-inactive.blackout{}#gameModal .game-feeds>a{display:block;font-size:.95rem;padding:8px 12px;margin:3px 0;border:1px solid #555;border-radius:6px;box-sizing:border-box}#gameModal .game-feeds .tooltip{border-bottom:none}#gameModal .game-feeds span,#gameModal .game-feeds br{font-size:.95rem}'
+
+    // Button group CSS
+    body += '.btn-group{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.btn-group button{padding:8px 10px;min-height:36px;font-size:13px;border:1px solid darkgray;touch-action:manipulation;cursor:pointer}'
+    // Touch-friendly buttons in filter bar, settings, and more tabs
+    body += '#filter-details button,#tab-settings button,#tab-more button{padding:6px 10px;min-height:36px;font-size:13px;touch-action:manipulation;margin:2px 2px 2px 0}'
+    // Section card styling for settings/multiview/more tabs
+    body += '.section-card{border:1px solid #333;border-radius:8px;padding:14px;margin:10px 0;background:#0a0a0a}'
+    body += '.section-card h3{margin:0 0 10px 0;font-size:.95em;color:#aaa;font-weight:normal;text-transform:uppercase;letter-spacing:.5px}'
+    body += '.section-card p{margin:6px 0}'
+    body += '.section-card hr{border:none;border-top:1px solid #333;margin:12px 0}'
+    body += '.section-card select{background:#111;color:lightgray;border:1px solid #555;padding:6px 8px;border-radius:4px;font-size:13px;min-height:36px}'
+    body += '.section-card input[type="number"]{background:#111;color:lightgray;border:1px solid #555;padding:6px;border-radius:4px}'
+    body += '.section-card input[type="file"]{font-size:13px;margin:4px 0}'
+    body += '.section-card textarea{background:#111;color:lightgray;border:1px solid #555;border-radius:4px;padding:6px;font-size:13px}'
+    body += '.section-card .link-row{margin:6px 0;line-height:2}'
+    body += '.section-card .link-row a{padding:4px 10px;border:1px solid #555;border-radius:4px;text-decoration:none;font-size:.85em;white-space:nowrap}'
+    body += '.section-card .link-row a:active{background:#333}'
+    body += '.mv-stream{display:flex;align-items:start;gap:6px;margin:6px 0}'
+    body += '.mv-stream span{min-width:16px;color:#666;padding-top:6px}'
+    body += '.mv-stream textarea{flex:1;min-height:44px}'
+    body += '.mv-stream input[type="number"]{width:3.5em}'
+    body += '.mv-options{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}'
+    body += '.mv-options label{display:flex;align-items:center;gap:4px;font-size:.9em}'
+    body += '.mv-options input[type="checkbox"]{width:18px;height:18px}'
+
+    // Collapsible filter CSS
+    body += '.filter-summary{padding:10px;border:1px solid #444;border-radius:6px;margin:6px 0;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:.9em}.filter-summary:active{background:#222}.filter-arrow{font-size:1.2em;color:gray}#filter-details{padding:4px 0}'
+    body += '#filter-details select{background:#111;color:lightgray;border:1px solid #555;padding:6px 8px;border-radius:4px;font-size:13px;min-height:36px}'
+    body += '#filter-details input[type="date"]{background:#111;color:lightgray;border:1px solid #555;padding:6px 8px;border-radius:4px;font-size:13px;min-height:36px;-webkit-appearance:none}'
+
+    // Special feeds CSS
+    body += '.special-feeds-toggle{padding:8px 10px;margin:10px 0 4px 0;border:1px solid #444;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:.9em;color:gray}.special-feeds-toggle:active{background:#222}'
+
+    // Desktop: move tab bar to top
+    body += '@media(min-width:641px){.tab-bar{position:static;border-top:none;border-bottom:1px solid #333;justify-content:center;gap:16px;padding-bottom:0}.tab-bar button{flex:0;padding:10px 20px}body{padding-bottom:8px}}'
 
     body += '</style><script type="text/javascript">' + "\n";
 
@@ -1723,109 +1768,137 @@ app.get('/', async function(req, res) {
     // Adds touch capability to hover tooltips
     body += 'document.addEventListener("touchstart", function() {}, true);' + "\n"
 
+    // Tab switching function
+    body += 'function switchTab(t){var tabs=document.querySelectorAll(".tab-content");for(var i=0;i<tabs.length;i++){tabs[i].classList.remove("active")}document.getElementById("tab-"+t).classList.add("active");var btns=document.querySelectorAll(".tab-bar button");for(var i=0;i<btns.length;i++){btns[i].classList.remove("active")}document.getElementById("tabbtn-"+t).classList.add("active");try{localStorage.setItem("mlbs_activeTab",t)}catch(e){}}' + "\n"
+
+    // Filter toggle function
+    body += 'function toggleFilters(){var d=document.getElementById("filter-details");var a=document.getElementById("filter-arrow");if(d.style.display==="none"||d.style.display===""){d.style.display="block";a.textContent="\\u25B2";try{localStorage.setItem("mlbs_filtersOpen","1")}catch(e){}}else{d.style.display="none";a.textContent="\\u25BC";try{localStorage.setItem("mlbs_filtersOpen","0")}catch(e){}}}' + "\n"
+
+    // Special feeds toggle function
+    body += 'function toggleSpecialFeeds(){var d=document.getElementById("special-feeds");var a=document.getElementById("special-feeds-arrow");if(d.style.display==="none"){d.style.display="block";a.textContent="\\u25B2";try{localStorage.setItem("mlbs_specialFeeds","1")}catch(e){}}else{d.style.display="none";a.textContent="\\u25BC";try{localStorage.setItem("mlbs_specialFeeds","0")}catch(e){}}}' + "\n"
+
 		body += '</script></head><body><h1>' + appname + '</h1>' + "\n"
 
     if (argv.login_page) {
       body += '<p><a href="' + http_root + '/logout">Logout</a></p>' + "\n"
     }
 
-    body += '<p><span class="tooltip tinytext">Touch or hover over an option name for more details</span></p>' + "\n"
+    // Tab bar
+    body += '<div class="tab-bar"><button id="tabbtn-games" class="active" onclick="switchTab(\'games\')">Games</button><button id="tabbtn-settings" onclick="switchTab(\'settings\')">Settings</button><button id="tabbtn-multiview" onclick="switchTab(\'multiview\')">Multiview</button><button id="tabbtn-more" onclick="switchTab(\'more\')">More</button></div>' + "\n"
+
+    // Games tab
+    body += '<div id="tab-games" class="tab-content active">' + "\n"
+
+    // Filter summary (collapsed view)
+    var filterSummary = gameDate
+    if ( gameDate == today ) filterSummary = 'Today'
+    else if ( gameDate == yesterday ) filterSummary = 'Yesterday'
+    filterSummary += ' &middot; ' + level + ' &middot; ' + mediaType + ' &middot; ' + linkType + ' &middot; Scores: ' + scores
+    body += '<div class="filter-summary" onclick="toggleFilters()"><span>' + filterSummary + '</span><span id="filter-arrow" class="filter-arrow">&#9660;</span></div>' + "\n"
+
+    // Filter details (collapsible)
+    body += '<div id="filter-details" style="display:none">' + "\n"
 
     todayUTCHours -= 4
-    body += '<p><span class="tooltip">Date<span class="tooltiptext">"today" lasts until ' + todayUTCHours + ' AM EST. Home page will default to yesterday between ' + todayUTCHours + ' AM - ' + (YESTERDAY_UTC_HOURS - 4) + ' AM EST.</span></span>: <input type="date" id="gameDate" value="' + gameDate + '"/> '
+    body += '<div class="section-card"><h3><span class="tooltip">Date<span class="tooltiptext">"today" lasts until ' + todayUTCHours + ' AM EST. Home page will default to yesterday between ' + todayUTCHours + ' AM - ' + (YESTERDAY_UTC_HOURS - 4) + ' AM EST.</span></span></h3>'
+    body += '<div class="btn-group"><input type="date" id="gameDate" value="' + gameDate + '"/> '
     for (var i = 0; i < VALID_DATES.length; i++) {
       body += '<button '
       if ( ((VALID_DATES[i] == VALID_DATES[0]) && (gameDate == today)) || ((VALID_DATES[i] == VALID_DATES[1]) && (gameDate == yesterday)) ) body += 'class="default" '
-      body += 'onclick="date=\'' + VALID_DATES[i] + '\';reload()">' + VALID_DATES[i] + '</button> '
+      body += 'onclick="date=\'' + VALID_DATES[i] + '\';reload()">' + VALID_DATES[i] + '</button>'
     }
-    body += '</p>' + "\n" + '<p><span class="tinytext">Updated ' + session.getCacheUpdatedDate(cache_name) + '</span></p>' + "\n"
+    body += '</div>'
+    body += '<p class="tinytext">Updated ' + session.getCacheUpdatedDate(cache_name) + '</p></div>' + "\n"
 
-    body += '<p><span class="tooltip">Level<span class="tooltiptext">Major or minor league level</span></span>: '
+    body += '<div class="section-card"><h3><span class="tooltip">Level<span class="tooltiptext">Major or minor league level</span></span></h3>'
+    body += '<div class="btn-group">'
     for (const [key, value] of Object.entries(levels)) {
       body += '<button '
       if ( level == key ) body += 'class="default" '
-      body += 'onclick="org=\'' + default_org + '\';level=\'' + key + '\';reload()">' + key + '</button> '
+      body += 'onclick="org=\'' + default_org + '\';level=\'' + key + '\';reload()">' + key + '</button>'
     }
-
-    body += ' or <span class="tooltip">Org<span class="tooltiptext">Major league parent organization</span></span>: '
+    body += '</div>'
+    body += '<p><span class="tooltip">Org<span class="tooltiptext">Major league parent organization</span></span>: '
     body += '<select id="org" onchange="level=\'' + default_org + '\';org=this.value;reload()">'
     body += '<option value="' + default_org + '">' + default_org + '</option>'
     var orgs = session.getOrgs()
     for (var i = 0; i < orgs.length; i++) {
       body += '<option value="' + orgs[i] + '"'
       if ( org == orgs[i] ) body += ' selected'
-      body += '>' + orgs[i] + '</option> '
+      body += '>' + orgs[i] + '</option>'
     }
-    body += '</select></p>' + "\n"
+    body += '</select></p></div>' + "\n"
 
-    body += '<p><span class="tooltip">Media Type<span class="tooltiptext">Video is TV broadcasts, Audio is English radio, and Spanish is Spanish radio (not available for all games).</span></span>: '
+    body += '<div class="section-card"><h3><span class="tooltip">Media Type<span class="tooltiptext">Video is TV broadcasts, Audio is English radio, and Spanish is Spanish radio (not available for all games).</span></span></h3>'
+    body += '<div class="btn-group">'
     for (var i = 0; i < VALID_MEDIA_TYPES.length; i++) {
       body += '<button '
       if ( mediaType == VALID_MEDIA_TYPES[i] ) body += 'class="default" '
-      body += 'onclick="mediaType=\'' + VALID_MEDIA_TYPES[i] + '\';reload()">' + VALID_MEDIA_TYPES[i] + '</button> '
+      body += 'onclick="mediaType=\'' + VALID_MEDIA_TYPES[i] + '\';reload()">' + VALID_MEDIA_TYPES[i] + '</button>'
     }
-    body += '</p>' + "\n"
+    body += '</div></div>' + "\n"
 
-    body += '<p><span class="tooltip">Link Type<span class="tooltiptext">Embed will play in your browser (with AirPlay support), Stream will give you a stream URL to open directly in media players like Kodi or VLC, Chromecast is a desktop browser-based casting site, Advanced will play in your desktop browser with some extra tools and debugging information (Advanced may require you to disable insecure / mixed content blocking in your browser), and Download will prompt your browser to save the stream to a TS (Transport Stream) file.<br><br>NOTE: Chromecast may not be able to resolve local domain names; if so, you can simply access this page (and thus the streams) using an IP address instead.</span></span>: '
+    body += '<div class="section-card"><h3><span class="tooltip">Link Type<span class="tooltiptext">Embed will play in your browser (with AirPlay support), Stream will give you a stream URL to open directly in media players like Kodi or VLC, Chromecast is a desktop browser-based casting site, Advanced will play in your desktop browser with some extra tools and debugging information, and Download will save the stream to a TS file.</span></span></h3>'
+    body += '<div class="btn-group">'
     for (var i = 0; i < VALID_LINK_TYPES.length; i++) {
       body += '<button '
       if ( linkType == VALID_LINK_TYPES[i] ) body += 'class="default" '
-      body += 'onclick="linkType=\'' + VALID_LINK_TYPES[i] + '\';reload()">' + VALID_LINK_TYPES[i] + '</button> '
+      body += 'onclick="linkType=\'' + VALID_LINK_TYPES[i] + '\';reload()">' + VALID_LINK_TYPES[i] + '</button>'
     }
-    body += '</p>' + "\n"
+    body += '</div>'
 
-    body += '<p>'
     if ( linkType == VALID_LINK_TYPES[0] ) {
-      body += '<span class="tooltip">Video Controls<span class="tooltiptext">Choose whether to show or hide controls on the embedded video page. Helpful to avoid timeline spoilers.</span></span>: '
+      body += '<p><span class="tooltip">Controls<span class="tooltiptext">Show or hide video controls. Helpful to avoid timeline spoilers.</span></span>: '
       for (var i = 0; i < VALID_CONTROLS.length; i++) {
         body += '<button '
         if ( controls == VALID_CONTROLS[i] ) body += 'class="default" '
         body += 'onclick="controls=\'' + VALID_CONTROLS[i] + '\';reload()">' + VALID_CONTROLS[i] + '</button> '
       }
-      body += '</p>' + "\n"
+      body += '</p>'
 
-      body += '<p><span class="tooltip">Start From<span class="tooltiptext">For the embedded player only: Beginning will start playback at the beginning of the stream (may be 1 hour before game time for live games), and Live will start at the live point (if the event is live -- archive games should always start at the beginning). You can still seek anywhere.</span></span>: '
+      body += '<p><span class="tooltip">Start From<span class="tooltiptext">Beginning starts at the beginning of the stream, Live starts at the live point. You can still seek anywhere.</span></span>: '
       for (var i = 0; i < VALID_START_FROM.length; i++) {
         body += '<button '
         if ( startFrom == VALID_START_FROM[i] ) body += 'class="default" '
         body += 'onclick="startFrom=\'' + VALID_START_FROM[i] + '\';reload()">' + VALID_START_FROM[i] + '</button> '
       }
-      body += "\n"
-      if ( mediaType == VALID_MEDIA_TYPES[0] ) {
-        body += 'or '
-      }
+      body += '</p>'
     }
 
     if ( mediaType == VALID_MEDIA_TYPES[0] ) {
-      body += '<span class="tooltip">Inning<span class="tooltiptext">For video streams only: choose the inning to start with (and the score to display, if applicable). Inning number is relative -- for example, selecting inning 7 here will show inning 7 for scheduled 9-inning games, but inning 5 for scheduled 7-inning games, for example. If an inning number is specified, seeking to an earlier point will not be possible. Default is the beginning of the stream. To use with radio, set the video track to "None".</span></span>: '
+      body += '<p><span class="tooltip">Inning<span class="tooltiptext">Choose the inning to start with (and the score to display, if applicable). Inning number is relative to scheduled innings. If specified, seeking to an earlier point will not be possible.</span></span>: '
       body += '<select id="inning_half" onchange="inning_half=this.value;reload()">'
       for (var i = 0; i < VALID_INNING_HALF.length; i++) {
         body += '<option value="' + VALID_INNING_HALF[i] + '"'
         if ( inning_half == VALID_INNING_HALF[i] ) body += ' selected'
-        body += '>' + VALID_INNING_HALF[i] + '</option> '
+        body += '>' + VALID_INNING_HALF[i] + '</option>'
       }
-      body += '</select>' + "\n"
-
-      body += ' '
+      body += '</select> '
       body += '<select id="inning_number" onchange="inning_number=this.value;reload()">'
       for (var i = 0; i < VALID_INNING_NUMBER.length; i++) {
         body += '<option value="' + VALID_INNING_NUMBER[i] + '"'
         if ( inning_number == VALID_INNING_NUMBER[i] ) body += ' selected'
-        body += '>' + VALID_INNING_NUMBER[i] + '</option> '
+        body += '>' + VALID_INNING_NUMBER[i] + '</option>'
       }
-      body += '</select>'
+      body += '</select></p>'
     }
-    body += '</p>' + "\n"
+    body += '</div>' + "\n"
 
-    body += '<p><span class="tooltip">Scores<span class="tooltiptext">Choose whether to show scores on this web page. Combine this with the inning option to only show scores through the specified inning.</span></span>: '
+    body += '<div class="section-card"><h3><span class="tooltip">Scores<span class="tooltiptext">Show or hide scores on this page. Combine with the inning option to only show scores through a specified inning.</span></span></h3>'
+    body += '<div class="btn-group">'
     for (var i = 0; i < VALID_SCORES.length; i++) {
       body += '<button '
       if ( scores == VALID_SCORES[i] ) body += 'class="default" '
-      body += 'onclick="scores=\'' + VALID_SCORES[i] + '\';reload()">' + VALID_SCORES[i] + '</button> '
+      body += 'onclick="scores=\'' + VALID_SCORES[i] + '\';reload()">' + VALID_SCORES[i] + '</button>'
     }
-    body += '</p>' + "\n"
+    body += '</div></div>' + "\n"
 
-    body += "<table>" + "\n"
+    body += '</div>' + "\n" // close filter-details
+
+    body += '<div id="game-list">' + "\n"
+
+    // Variable to buffer special feeds HTML (rendered after games)
+    var specialFeedsBody = ''
 
     // Rename some parameters before display links
     var mediaFeedType = 'mediaFeedType'
@@ -1857,10 +1930,17 @@ app.get('/', async function(req, res) {
 
     let entitlements = await session.getEntitlements()
 
+    if ( cache_data.dates && cache_data.dates[0] && cache_data.dates[0].games && (cache_data.dates[0].games.length > 0) ) {
+      blackouts = await session.get_blackout_games(cache_data.dates[0].date, true)
+      if ( gameDate >= today ) {
+        pre_post_shows = await session.get_pre_post_shows(cache_data.dates[0].date)
+      }
+    }
+
     // MASN live stream for entitled subscribers
     try {
         if ( entitlements.includes('MASN_110') ) {
-          body += '<tr><td><span class="tooltip">MASN<span class="tooltiptext">MASN live stream for entitled subscribers. <a href="https://support.mlb.com/s/article/MASN-In-Market-Offering">See here for more information</a>.</span></span></td><td>'
+          specialFeedsBody += '<div class="game-card" onclick="openGameModal(this)"><div class="game-header"><span class="game-teams"><span class="tooltip">MASN<span class="tooltiptext">MASN live stream for entitled subscribers. <a href="https://support.mlb.com/s/article/MASN-In-Market-Offering">See here for more information</a>.</span></span></span></div><div class="game-feeds">'
           let querystring = '?event=MASN'
           let multiviewquerystring = querystring + '&resolution=' + DEFAULT_MULTIVIEW_RESOLUTION
           if ( linkType == VALID_LINK_TYPES[0] ) {
@@ -1875,18 +1955,17 @@ app.get('/', async function(req, res) {
           }
           querystring += content_protect_b
           multiviewquerystring += content_protect_b
-          body += '<a href="' + thislink + querystring + '">MASN</a>'
-          body += '<input type="checkbox" value="http://127.0.0.1:' + session.data.port + '/stream.m3u8' + multiviewquerystring + '" onclick="addmultiview(this)">'
-          body += '</td></tr>' + "\n"
+          specialFeedsBody += '<a href="' + thislink + querystring + '">MASN</a>'
+          specialFeedsBody += '</div></div>' + "\n"
         } // end entitlements check
     } catch (e) {
       session.debuglog('MASN detect error : ' + e.message)
     }
-    
+
     // MLB Network live stream for eligible USA subscribers
     try {
         if ( entitlements.includes('MLBN') || entitlements.includes('EXECMLB') || entitlements.includes('MLBTVMLBNADOBEPASS') ) {
-          body += '<tr><td><span class="tooltip">MLB Network<span class="tooltiptext">MLB Network live stream is now available in the USA for paid MLBTV subscribers or as a paid add-on, in addition to authenticated TV subscribers. <a href="https://support.mlb.com/s/article/MLB-Network-Streaming-FAQ">See here for more information</a>.</span></span></td><td>'
+          specialFeedsBody += '<div class="game-card" onclick="openGameModal(this)"><div class="game-header"><span class="game-teams"><span class="tooltip">MLB Network<span class="tooltiptext">MLB Network live stream is now available in the USA for paid MLBTV subscribers or as a paid add-on, in addition to authenticated TV subscribers. <a href="https://support.mlb.com/s/article/MLB-Network-Streaming-FAQ">See here for more information</a>.</span></span></span></div><div class="game-feeds">'
           let querystring = '?event=MLBN'
           let multiviewquerystring = querystring + '&resolution=' + DEFAULT_MULTIVIEW_RESOLUTION
           if ( linkType == VALID_LINK_TYPES[0] ) {
@@ -1901,9 +1980,8 @@ app.get('/', async function(req, res) {
           }
           querystring += content_protect_b
           multiviewquerystring += content_protect_b
-          body += '<a href="' + thislink + querystring + '">MLB Network</a>'
-          body += '<input type="checkbox" value="http://127.0.0.1:' + session.data.port + '/stream.m3u8' + multiviewquerystring + '" onclick="addmultiview(this)">'
-          body += '</td></tr>' + "\n"
+          specialFeedsBody += '<a href="' + thislink + querystring + '">MLB Network</a>'
+          specialFeedsBody += '</div></div>' + "\n"
         } // end entitlements check
     } catch (e) {
       session.debuglog('MLB Network detect error : ' + e.message)
@@ -1912,7 +1990,7 @@ app.get('/', async function(req, res) {
     // SNLA live stream for entitled subscribers
     try {
         if ( entitlements.includes('SNLA_119') ) {
-          body += '<tr><td><span class="tooltip">SportsNet LA<span class="tooltiptext">SNLA live stream for entitled subscribers. <a href="https://support.mlb.com/s/article/SNLA-Plus-Subscription-Packages">See here for more information</a>.</span></span></td><td>'
+          specialFeedsBody += '<div class="game-card" onclick="openGameModal(this)"><div class="game-header"><span class="game-teams"><span class="tooltip">SportsNet LA<span class="tooltiptext">SNLA live stream for entitled subscribers. <a href="https://support.mlb.com/s/article/SNLA-Plus-Subscription-Packages">See here for more information</a>.</span></span></span></div><div class="game-feeds">'
           let querystring = '?event=SNLA'
           let multiviewquerystring = querystring + '&resolution=' + DEFAULT_MULTIVIEW_RESOLUTION
           if ( linkType == VALID_LINK_TYPES[0] ) {
@@ -1927,9 +2005,8 @@ app.get('/', async function(req, res) {
           }
           querystring += content_protect_b
           multiviewquerystring += content_protect_b
-          body += '<a href="' + thislink + querystring + '">SNLA</a>'
-          body += '<input type="checkbox" value="http://127.0.0.1:' + session.data.port + '/stream.m3u8' + multiviewquerystring + '" onclick="addmultiview(this)">'
-          body += '</td></tr>' + "\n"
+          specialFeedsBody += '<a href="' + thislink + querystring + '">SNLA</a>'
+          specialFeedsBody += '</div></div>' + "\n"
         } // end entitlements check
     } catch (e) {
       session.debuglog('SNLA detect error : ' + e.message)
@@ -1938,7 +2015,7 @@ app.get('/', async function(req, res) {
     // SNY live stream for entitled subscribers
     try {
         if ( entitlements.includes('SNY_121') ) {
-          body += '<tr><td><span class="tooltip">SNY<span class="tooltiptext">SNY live stream for entitled subscribers. <a href="https://support.mlb.com/s/article/SNY-In-Market-Offering">See here for more information</a>.</span></span></td><td>'
+          specialFeedsBody += '<div class="game-card" onclick="openGameModal(this)"><div class="game-header"><span class="game-teams"><span class="tooltip">SNY<span class="tooltiptext">SNY live stream for entitled subscribers. <a href="https://support.mlb.com/s/article/SNY-In-Market-Offering">See here for more information</a>.</span></span></span></div><div class="game-feeds">'
           let querystring = '?event=SNY'
           let multiviewquerystring = querystring + '&resolution=' + DEFAULT_MULTIVIEW_RESOLUTION
           if ( linkType == VALID_LINK_TYPES[0] ) {
@@ -1953,19 +2030,11 @@ app.get('/', async function(req, res) {
           }
           querystring += content_protect_b
           multiviewquerystring += content_protect_b
-          body += '<a href="' + thislink + querystring + '">SNY</a>'
-          body += '<input type="checkbox" value="http://127.0.0.1:' + session.data.port + '/stream.m3u8' + multiviewquerystring + '" onclick="addmultiview(this)">'
-          body += '</td></tr>' + "\n"
+          specialFeedsBody += '<a href="' + thislink + querystring + '">SNY</a>'
+          specialFeedsBody += '</div></div>' + "\n"
         } // end entitlements check
     } catch (e) {
       session.debuglog('SNY detect error : ' + e.message)
-    }
-
-    if ( cache_data.dates && cache_data.dates[0] && cache_data.dates[0].games && (cache_data.dates[0].games.length > 0) ) {
-      blackouts = await session.get_blackout_games(cache_data.dates[0].date, true)
-      if ( gameDate >= today ) {
-        pre_post_shows = await session.get_pre_post_shows(cache_data.dates[0].date)
-      }
     }
 
     if ( (mediaType == 'MLBTV') && ((level_ids == levels['MLB']) || level_ids.startsWith(levels['MLB'] + ',')) ) {
@@ -1992,7 +2061,8 @@ app.get('/', async function(req, res) {
       if ( big_inning ) {
         for (var i = 0; i < big_inning.length; i++) {
           if ( big_inning[i].start ) {
-            body += '<tr><td><span class="tooltip">' + new Date(big_inning[i].start).toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true }) + ' - ' + new Date(big_inning[i].end).toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true }) + '<span class="tooltiptext">Big Inning is the live look-in and highlights show. <a href="https://support.mlb.com/s/article/What-Is-MLB-Big-Inning">See here for more information</a>.</span></span></td><td>'
+            let biTimeRange = new Date(big_inning[i].start).toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true }) + ' - ' + new Date(big_inning[i].end).toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true })
+            specialFeedsBody += '<div class="game-card" onclick="openGameModal(this)"><div class="game-header"><span class="game-teams"><span class="tooltip">Big Inning<span class="tooltiptext">Big Inning is the live look-in and highlights show. <a href="https://support.mlb.com/s/article/What-Is-MLB-Big-Inning">See here for more information</a>.</span></span></span><span class="game-state">' + biTimeRange + '</span></div><div class="game-feeds">'
             let compareStart = new Date(big_inning[i].start)
             compareStart.setMinutes(compareStart.getMinutes()-10)
             let compareEnd = new Date(big_inning[i].end)
@@ -2012,12 +2082,11 @@ app.get('/', async function(req, res) {
               }
               querystring += content_protect_b
               multiviewquerystring += content_protect_b
-              body += '<a href="' + thislink + querystring + '">Big Inning</a>'
-              body += '<input type="checkbox" value="http://127.0.0.1:' + session.data.port + '/stream.m3u8' + multiviewquerystring + '" onclick="addmultiview(this)">'
+              specialFeedsBody += '<a href="' + thislink + querystring + '">Big Inning</a>'
             } else {
-              body += 'Big Inning'
+              specialFeedsBody += '<span style="color:#666">Big Inning (not live)</span>'
             }
-            body += '</td></tr>' + "\n"
+            specialFeedsBody += '</div></div>' + "\n"
           }
         }
       }
@@ -2033,7 +2102,8 @@ app.get('/', async function(req, res) {
             compareEnd.setHours(compareEnd.getHours()+4)
           }
           compareEnd.setHours(compareEnd.getHours()+4)
-          body += '<tr><td><span class="tooltip">' + compareStart.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true }) + ' - ' + compareEnd.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true }) + '<span class="tooltiptext">The game changer stream will automatically switch between the highest leverage active live non-blackout games, and should be available whenever there are such games available. Does not support adaptive bitrate switching, will default to 720p60 resolution if not specified.</span></span></td><td>'
+          let gcTimeRange = compareStart.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true }) + ' - ' + compareEnd.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true })
+          specialFeedsBody += '<div class="game-card" onclick="openGameModal(this)"><div class="game-header"><span class="game-teams"><span class="tooltip">Game Changer<span class="tooltiptext">The game changer stream will automatically switch between the highest leverage active live non-blackout games, and should be available whenever there are such games available. Does not support adaptive bitrate switching, will default to 720p60 resolution if not specified.</span></span></span><span class="game-state">' + gcTimeRange + '</span></div><div class="game-feeds">'
           if ( (currentDate >= compareStart) && (currentDate < compareEnd) ) {
             let streamURL = server + '/gamechanger.m3u8'
             let multiviewquerystring = '/gamechanger.m3u8?resolution=' + DEFAULT_MULTIVIEW_RESOLUTION + content_protect_b
@@ -2042,21 +2112,20 @@ app.get('/', async function(req, res) {
             // force Video.js embed player for Game Changer
             if ( linkType == VALID_LINK_TYPES[0] ) {
               let mylink = http_root + '/embed-videojs.html'
-              streamURL = mylink + '?src=' + encodeURIComponent(streamURL) + '&startFrom=' + VALID_START_FROM[1] + content_protect_b 
+              streamURL = mylink + '?src=' + encodeURIComponent(streamURL) + '&startFrom=' + VALID_START_FROM[1] + content_protect_b
             } else if ( linkType != VALID_LINK_TYPES[1] ) {
-              streamURL = thislink + '?src=' + encodeURIComponent(streamURL) + '&startFrom=' + VALID_START_FROM[1] + content_protect_b 
+              streamURL = thislink + '?src=' + encodeURIComponent(streamURL) + '&startFrom=' + VALID_START_FROM[1] + content_protect_b
             }
             if ( linkType == VALID_LINK_TYPES[4] ) {
               streamURL += '&filename=' + gameDate + ' Game Changer'
             }
-            body += '<a href="' + streamURL + '">Game Changer</a>'
-            body += '<input type="checkbox" value="http://127.0.0.1:' + session.data.port + multiviewquerystring + '" onclick="addmultiview(this, [], excludeTeams)">'
+            specialFeedsBody += '<a href="' + streamURL + '">Game Changer</a>'
           } else {
-            body += 'Game Changer'
+            specialFeedsBody += '<span style="color:#666">Game Changer (not live)</span>'
           }
-          body += '</td></tr>' + "\n"
-          
-          body += '<tr><td><span class="tooltip">' + compareStart.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true }) + ' - ' + compareEnd.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true }) + '<span class="tooltiptext">The stream finder stream will automatically switch between games according to your uploaded preferences. This stream is not affiliated with Baseball Reference, do not contact them for support. Visit <a href="http://bit.ly/bbrefsf">http://bit.ly/bbrefsf</a> to create and export your preferences, then upload and save them to mlbserver <a href="#streamfinder">below</a>. Does not support adaptive bitrate switching, will default to 720p60 resolution if not specified.</span></span></td><td>'
+          specialFeedsBody += '</div></div>' + "\n"
+
+          specialFeedsBody += '<div class="game-card" onclick="openGameModal(this)"><div class="game-header"><span class="game-teams"><span class="tooltip">Stream Finder<span class="tooltiptext">The stream finder stream will automatically switch between games according to your uploaded preferences. This stream is not affiliated with Baseball Reference, do not contact them for support. Visit <a href="http://bit.ly/bbrefsf">http://bit.ly/bbrefsf</a> to create and export your preferences, then upload and save them to mlbserver <a href="#streamfinder">below</a>. Does not support adaptive bitrate switching, will default to 720p60 resolution if not specified.</span></span></span><span class="game-state">' + gcTimeRange + '</span></div><div class="game-feeds">'
           if ( (currentDate >= compareStart) && (currentDate < compareEnd) ) {
             let streamURL = server + '/gamechanger.m3u8?streamFinder=on'
             let multiviewquerystring = '/gamechanger.m3u8?streamFinder=on&resolution=' + DEFAULT_MULTIVIEW_RESOLUTION + content_protect_b
@@ -2065,19 +2134,18 @@ app.get('/', async function(req, res) {
             // force Video.js embed player for Stream Finder
             if ( linkType == VALID_LINK_TYPES[0] ) {
               let mylink = http_root + '/embed-videojs.html'
-              streamURL = mylink + '?src=' + encodeURIComponent(streamURL) + '&startFrom=' + VALID_START_FROM[1] + content_protect_b 
+              streamURL = mylink + '?src=' + encodeURIComponent(streamURL) + '&startFrom=' + VALID_START_FROM[1] + content_protect_b
             } else if ( linkType != VALID_LINK_TYPES[1] ) {
-              streamURL = thislink + '?src=' + encodeURIComponent(streamURL) + '&startFrom=' + VALID_START_FROM[1] + content_protect_b 
+              streamURL = thislink + '?src=' + encodeURIComponent(streamURL) + '&startFrom=' + VALID_START_FROM[1] + content_protect_b
             }
             if ( linkType == VALID_LINK_TYPES[4] ) {
               streamURL += '&filename=' + gameDate + ' Stream Finder'
             }
-            body += '<a href="' + streamURL + '">Stream Finder</a>'
-            body += '<input type="checkbox" value="http://127.0.0.1:' + session.data.port + multiviewquerystring + '" onclick="addmultiview(this, [], excludeTeams)">'
+            specialFeedsBody += '<a href="' + streamURL + '">Stream Finder</a>'
           } else {
-            body += 'Stream Finder'
+            specialFeedsBody += '<span style="color:#666">Stream Finder (not live)</span>'
           }
-          body += '</td></tr>' + "\n"
+          specialFeedsBody += '</div></div>' + "\n"
         }
       }
     }
@@ -2259,27 +2327,29 @@ app.get('/', async function(req, res) {
           }
         }
 
-        body += '<tr'
         let fav_style = ''
+        let cardClass = 'game-card'
         if ( argv.free && cache_data.dates[0].games[j].broadcasts && cache_data.dates[0].games[j].broadcasts[0] && cache_data.dates[0].games[j].broadcasts[0].freeGame ) {
-          body += ' class="freegame"'
+          cardClass += ' freegame'
         } else if ( session.credentials.fav_teams.includes(cache_data.dates[0].games[j].teams['away'].team.abbreviation) || session.credentials.fav_teams.includes(cache_data.dates[0].games[j].teams['home'].team.abbreviation) ) {
           let fav_team = cache_data.dates[0].games[j].teams['away'].team.abbreviation
           if ( session.credentials.fav_teams.includes(cache_data.dates[0].games[j].teams['home'].team.abbreviation) ) {
             fav_team = cache_data.dates[0].games[j].teams['home'].team.abbreviation
           }
           fav_style = ' style="color:#' + TEAM_COLORS[fav_team][0] + ';background:#' + TEAM_COLORS[fav_team][1] + ';"'
-          body += fav_style
         }
+        if ( blackouts[gamePk] ) cardClass += ' blackout-game'
         let description = ''
         if ( cache_data.dates[0].games[j].seriesDescription != 'Regular Season' ) {
           description += cache_data.dates[0].games[j].seriesDescription + ': '
         }
-        body += '><td>' + description + teams + pitchers + state + '</td>'
+        body += '<div class="' + cardClass + '"' + fav_style + ' onclick="openGameModal(this)">'
+        body += '<div class="game-header"><span class="game-teams">' + description + teams + '</span><span class="game-state">' + state.replace(/<br\/>/g, ' ').replace(/^ /, '') + '</span></div>'
+        if ( pitchers ) body += '<div class="game-pitchers">' + pitchers + '</div>'
+        body += '<div class="game-feeds">'
 
         // Check if Winter League / MiLB game first
         if ( (cache_data.dates[0].games[j].teams['away'].team.sport.id != levels['MLB']) && (cache_data.dates[0].games[j].teams['home'].team.sport.id != levels['MLB']) && (mediaType == 'MLBTV') ) {
-          body += "<td>"
           if ( cache_data.dates[0].games[j].broadcasts ) {
             let broadcastName = 'N/A'
             for (var k = 0; k < cache_data.dates[0].games[j].broadcasts.length; k++) {
@@ -2289,7 +2359,7 @@ app.get('/', async function(req, res) {
               }
             }
             if ( broadcastName == 'N/A' ) {
-              body += broadcastName
+              body += '<span class="feed-inactive">' + broadcastName + '</span>'
             } else {
               // Check if game should be live
               if ( (cache_data.dates[0].games[j].status.detailedState != 'Postponed') && (cache_data.dates[0].games[j].status.detailedState != 'Cancelled') ) {
@@ -2336,20 +2406,16 @@ app.get('/', async function(req, res) {
                   querystring += content_protect_b
                   multiviewquerystring += content_protect_b
                   body += '<a href="' + thislink + querystring + '">' + broadcastName + '</a>'
-                  body += '<input type="checkbox" value="http://127.0.0.1:' + session.data.port + '/stream.m3u8' + multiviewquerystring + '" onclick="addmultiview(this)">'
                 } else {
-                  body += broadcastName
+                  body += '<span class="feed-inactive">' + broadcastName + '</span>'
                 }
               }
             }
           }
-          body += "</td>"
         } else {
           // Begin MLB games
           if ( (typeof cache_data.dates[0].games[j].broadcasts) == 'undefined' ) {
-            body += "<td></td>"
           } else {
-            body += "<td>"
             for (var k = 0; k < cache_data.dates[0].games[j].broadcasts.length; k++) {
               let broadcast = cache_data.dates[0].games[j].broadcasts[k]
               if ( broadcast.availableForStreaming ) {
@@ -2379,27 +2445,19 @@ app.get('/', async function(req, res) {
                     }
                     let station = broadcast.callSign
                     
-                    if ( pre_post_shows.pregame_shows && pre_post_shows.pregame_shows[broadcast.mediaId] ) {
-                      station = '/' + station
-                    }
-                    if ( pre_post_shows.postgame_shows && pre_post_shows.postgame_shows[broadcast.mediaId] ) {
-                      station += '/'
-                    }
-
-                    // display blackout tooltip, if necessary
-                    if ( blackouts[gamePk] && blackouts[gamePk].blackout_feeds && blackouts[gamePk].blackout_feeds.includes(broadcast.mediaId) ) {
-                      body += '<span class="tooltip"><span class="blackout">' + teamabbr + '</span><span class="tooltiptext">' + blackouts[gamePk].blackout_type
+                    body += '<span class="feed-entry">'
+                    let feedLabel = teamabbr + ' (' + station + ')'
+                    let isBlackoutFeed = blackouts[gamePk] && blackouts[gamePk].blackout_feeds && blackouts[gamePk].blackout_feeds.includes(broadcast.mediaId)
+                    let blackoutTooltip = ''
+                    if ( isBlackoutFeed ) {
+                      blackoutTooltip = blackouts[gamePk].blackout_type
                       if ( blackouts[gamePk].blackout_type != 'Not entitled' ) {
-                        body += ' video blackout until approx. 2.5 hours after the game'
+                        blackoutTooltip += ' video blackout until approx. 2.5 hours after the game'
                         if ( blackouts[gamePk].blackoutExpiry ) {
-                          body += ' (~' + blackouts[gamePk].blackoutExpiry.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true }) + ')'
+                          blackoutTooltip += ' (~' + blackouts[gamePk].blackoutExpiry.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true }) + ')'
                         }
                       }
-                      body += '</span></span>'
-                    } else {
-                      body += teamabbr
                     }
-                    body += ': '
 
                     if ( broadcast.mediaState && broadcast.mediaState.mediaStateCode && ((broadcast.mediaState.mediaStateCode == 'MEDIA_ON') || (broadcast.mediaState.mediaStateCode == 'MEDIA_ARCHIVE') || (abstractGameState == 'Final')) ) {
                       let gameTime = new Date(cache_data.dates[0].games[j].gameDate)
@@ -2409,7 +2467,7 @@ app.get('/', async function(req, res) {
                       }
                       let mediaId = broadcast.mediaId
                       if ( (mediaType == 'MLBTV') && (gameDate == today) && session.cache.media && session.cache.media[mediaId] && session.cache.media[mediaId].blackout && session.cache.media[mediaId].blackoutExpiry && (new Date(session.cache.media[mediaId].blackoutExpiry) > new Date()) ) {
-                        body += '<span class="blackout">' + station + '</span>'
+                        body += '<span class="feed-inactive blackout">' + feedLabel + '</span>'
                       } else {
                         let querystring
                         querystring = '?mediaId=' + mediaId
@@ -2448,26 +2506,21 @@ app.get('/', async function(req, res) {
                         }
                         querystring += content_protect_b
                         multiviewquerystring += content_protect_b
-                        stationlink = '<a' + fav_style + ' href="' + thislink + querystring + '">' + station + '</a>'
+                        stationlink = '<a' + fav_style + ' href="' + thislink + querystring + '">' + feedLabel + '</a>'
 
-                        if ( blackouts[gamePk] && blackouts[gamePk].blackout_feeds && blackouts[gamePk].blackout_feeds.includes(broadcast.mediaId) ) {
-                          body += '<span class="blackout">' + stationlink + '</span>'
+                        if ( isBlackoutFeed ) {
+                          body += '<span class="tooltip"><span class="blackout">' + stationlink + '</span><span class="tooltiptext">' + blackoutTooltip + '</span></span>'
                         } else {
                           body += stationlink
                         }
-                        if ( mediaType == 'MLBTV' ) {
-                          body += '<input type="checkbox" value="http://127.0.0.1:' + session.data.port + '/stream.m3u8' + multiviewquerystring + '" onclick="addmultiview(this, [\'' + awayteam + '\', \'' + hometeam + '\'])">'
-                        }
                         if ( resumeStatus ) {
                           body += '('
-                          // for suspended games that haven't finished yet, we can simply use the mediaState to determine the status
                           if ( resumeStatus == 'live' ) {
                             if ( broadcast.mediaState.mediaStateCode == 'MEDIA_ARCHIVE' ) {
                               body += '1'
                             } else {
                               body += '2'
                             }
-                          // otherwise, for completed games, we need to check the airings data
                           } else {
                             /*airings_data = await session.getAiringsData('', cache_data.dates[0].games[j].gamePk)
                             if ( airings_data.data && airings_data.data.Airings && (airings_data.data.Airings.length > 0) ) {
@@ -2486,18 +2539,14 @@ app.get('/', async function(req, res) {
                           body += ')'
                         }
                       }
-                      // add YouTube link where available
-                      /*if ( (mediaType == 'MLBTV') && cache_data.dates[0].games[j].content.media.epg[k].items[x].youtube && cache_data.dates[0].games[j].content.media.epg[k].items[x].youtube.videoId ) {
-                        body += '<a' + fav_style + ' href="https://www.youtube.com/watch?v=' + cache_data.dates[0].games[j].content.media.epg[k].items[x].youtube.videoId + '" target="_blank">' + station + '&UpperRightArrow;</a>'
-                      }*/
                     } else {
-                      if ( blackouts[gamePk] && blackouts[gamePk].blackout_feeds && blackouts[gamePk].blackout_feeds.includes(broadcast.mediaId) ) {
-                        body += '<s>' + station + '</s>'
+                      if ( isBlackoutFeed ) {
+                        body += '<span class="tooltip"><span class="feed-inactive blackout">' + feedLabel + '</span><span class="tooltiptext">' + blackoutTooltip + '</span></span>'
                       } else {
-                        body += station
+                        body += '<span class="feed-inactive">' + feedLabel + '</span>'
                       }
                     } // end media active check
-                    body += ', '
+                    body += '</span>, '
                   } // end streaming available check
                 }
               }
@@ -2510,22 +2559,21 @@ app.get('/', async function(req, res) {
               body += '<br/><a' + fav_style + ' href="#" onclick="showhighlights(\'' + cache_data.dates[0].games[j].gamePk + '\',\'' + gameDate + '\'); return false;">Highlights</a>'
             }
           }
-          body += "</td>"
-          body += "</tr>" + "\n"
         }
+        body += '</div></div>' + "\n" // close game-feeds and game-card
       }
     }
-    body += "</table>" + "\n"
+
+    // Special feeds section (after games)
+    if ( specialFeedsBody.length > 0 ) {
+      body += '<div class="special-feeds-toggle" onclick="toggleSpecialFeeds()"><span>Special Feeds</span><span id="special-feeds-arrow">&#9660;</span></div>' + "\n"
+      body += '<div id="special-feeds" style="display:none">' + specialFeedsBody + '</div>' + "\n"
+    }
+
+    body += '</div>' + "\n" // close game-list
 
     if ( (Object.keys(blackouts).length > 0) ) {
-      body += '<span class="tooltip tinytext"><span class="blackout">strikethrough</span> indicates a live blackout or non-entitled content<span class="tooltiptext">Tap or hover over the team abbreviation to see an estimate of when the blackout will be lifted (officially ~90 minutes, but more likely ~150 minutes or ~2.5 hours after the game ends).</span></span>' + "\n"
-      if ( (Object.keys(pre_post_shows).length > 0) ) {
-        body += '<br/>'
-      }
-    }
-
-    if ( (pre_post_shows.pregame_shows && (Object.keys(pre_post_shows.pregame_shows).length > 0)) || (pre_post_shows.postgame_shows && (Object.keys(pre_post_shows.postgame_shows).length > 0)) ) {
-      body += '<span class="tooltip tinytext">/slashes/ indicates a live pre- and/or post-game show<span class="tooltiptext">A /slash before the station indicates a pre-game show; a slash/ after the station indicates a post-game show. Pre- and post-game shows are only available live.</span></span>' + "\n"
+      body += '<span class="tooltip tinytext">Dimmed feeds indicate a live blackout or non-entitled content, or a feed for a game that is not yet active.<span class="tooltiptext">Tap or hover over the team abbreviation to see an estimate of when the blackout will be lifted (officially ~90 minutes, but more likely ~150 minutes or ~2.5 hours after the game ends).</span></span>' + "\n"
       if ( argv.free ) {
         body += '<br/>'
       }
@@ -2535,16 +2583,22 @@ app.get('/', async function(req, res) {
       body += '<span class="freegame tooltip tinytext">green indicates a free game<span class="tooltiptext">Free games are available to anyone with an account, no subscription necessary. Blackouts still apply.</span></span>' + "\n"
     }
 
+    body += '</div>' + "\n" // close tab-games
+
+    // Settings tab
+    body += '<div id="tab-settings" class="tab-content">' + "\n"
+
     // Rename parameter back before displaying further links
     if ( mediaType == 'MLBTV' ) {
       mediaType = VALID_MEDIA_TYPES[0]
     }
 
     if ( mediaType == VALID_MEDIA_TYPES[0] ) {
-        body += '<p><span class="tooltip">Video<span class="tooltiptext">For video streams only: you can manually specifiy a video track (resolution) to use. Adaptive will let your client choose. Best will select either 1080p60 (MLB) or 720p60 (MiLB). 504p is default for multiview (see below).<br/><br/>None will allow to remove the video tracks, if you just want to listen to the audio while using the "start at inning" or "skip breaks" options enabled.</span></span>: '
+        body += '<div class="section-card"><h3><span class="tooltip">Video Resolution<span class="tooltiptext">You can manually specify a video track (resolution) to use. Adaptive will let your client choose. Best will select either 1080p60 (MLB) or 720p60 (MiLB). 504p is default for multiview.<br/><br/>None will remove the video tracks, if you just want to listen to audio while using the "start at inning" or "skip breaks" options.</span></span></h3>'
+        body += '<div class="btn-group">'
         body += '<button '
         if ( resolution == 'best' ) body += 'class="default" '
-        body += 'onclick="resolution=\'best\';reload()">best</button> '
+        body += 'onclick="resolution=\'best\';reload()">best</button>'
         for (var i = 0; i < VALID_RESOLUTIONS.length; i++) {
           body += '<button '
           if ( resolution == VALID_RESOLUTIONS[i] ) body += 'class="default" '
@@ -2552,159 +2606,190 @@ app.get('/', async function(req, res) {
           if ( DISPLAY_BANDWIDTHS[i] != '' ) {
             body += '<br/><span class="tinytext">' + DISPLAY_BANDWIDTHS[i] + '</span>'
           }
-          body += '</button> '
+          body += '</button>'
         }
-        body += '</p>' + "\n"
+        body += '</div></div>' + "\n"
 
-        body += '<p><span class="tooltip">Audio<span class="tooltiptext">For video streams only: you can manually specifiy which audio track to include. Some media players can accept them all and let you choose. Not all tracks are available for all games, and injected tracks may not work with skip options below.<br/><br/>If you select "none" for video above, picking an audio track here will make it an audio-only feed that supports the inning start and skip breaks options.</span></span>: '
+        body += '<div class="section-card"><h3><span class="tooltip">Audio Track<span class="tooltiptext">You can manually specify which audio track to include. Some media players can accept them all and let you choose. Not all tracks are available for all games, and injected tracks may not work with skip options.<br/><br/>If you select "none" for video above, picking an audio track here will make it an audio-only feed that supports the inning start and skip breaks options.</span></span></h3>'
+        body += '<div class="btn-group">'
         for (var i = 0; i < VALID_AUDIO_TRACKS.length; i++) {
           body += '<button '
           if ( audio_track == VALID_AUDIO_TRACKS[i] ) body += 'class="default" '
-          body += 'onclick="audio_track=\'' + VALID_AUDIO_TRACKS[i] + '\';reload()">' + DISPLAY_AUDIO_TRACKS[i] + '</button> '
+          body += 'onclick="audio_track=\'' + VALID_AUDIO_TRACKS[i] + '\';reload()">' + DISPLAY_AUDIO_TRACKS[i] + '</button>'
         }
-        body += '</p>' + "\n"
+        body += '</div></div>' + "\n"
 
-        body += '<p><span class="tooltip">Captions<span class="tooltiptext">For video streams only: you can disable the caption track, if one is present. This is handy if you do not want to disable it in your player each time.</span></span>: '
+        body += '<div class="section-card"><h3><span class="tooltip">Captions<span class="tooltiptext">You can disable the caption track, if one is present. This is handy if you do not want to disable it in your player each time.</span></span></h3>'
+        body += '<div class="btn-group">'
         for (var i = 0; i < VALID_CAPTIONS.length; i++) {
           body += '<button '
           if ( captions == VALID_CAPTIONS[i] ) body += 'class="default" '
-          body += 'onclick="captions=\'' + VALID_CAPTIONS[i] + '\';reload()">' + VALID_CAPTIONS[i] + '</button> '
+          body += 'onclick="captions=\'' + VALID_CAPTIONS[i] + '\';reload()">' + VALID_CAPTIONS[i] + '</button>'
         }
-        body += '</p>' + "\n"
+        body += '</div></div>' + "\n"
 
-        body += '<p><span class="tooltip">Skip<span class="tooltiptext">For video streams only (use the video "none" option above to apply it to audio streams): you can remove all breaks, idle time, non-action pitches, or only commercial breaks from the stream (useful to make your own "condensed games").<br/><br/>NOTES: skip timings are only generated when the stream is loaded -- so for live games, it will only skip up to the time you loaded the stream. Also, commercial skip will not work on pre-2024 games, or on MiLB games -- use skip breaks instead.</span></span>: '
+        body += '<div class="section-card"><h3><span class="tooltip">Skip<span class="tooltiptext">You can remove all breaks, idle time, non-action pitches, or only commercial breaks from the stream (useful to make your own "condensed games").<br/><br/>NOTES: skip timings are only generated when the stream is loaded -- so for live games, it will only skip up to the time you loaded the stream. Also, commercial skip will not work on pre-2024 games, or on MiLB games -- use skip breaks instead.</span></span></h3>'
+        body += '<div class="btn-group">'
         for (var i = 0; i < VALID_SKIP.length; i++) {
           body += '<button '
           if ( skip == VALID_SKIP[i] ) body += 'class="default" '
-          body += 'onclick="skip=\'' + VALID_SKIP[i] + '\';reload()">' + VALID_SKIP[i] + '</button> '
+          body += 'onclick="skip=\'' + VALID_SKIP[i] + '\';reload()">' + VALID_SKIP[i] + '</button>'
         }
+        body += '</div>'
         if ( skip != VALID_SKIP[0] ) {
-          body += '<br><span class="tooltip">Skip Adjust<span class="tooltiptext">Seconds to adjust the skip time video segments, if necessary. Try a negative number if the plays are ending before the video segments begin; use a positive number if the video segments are ending before the play happens.</span></span>: <input type="number" id="skip_adjust" value="' + skip_adjust + '" step="1" onchange="setTimeout(function(){skip_adjust=document.getElementById(\'skip_adjust\').value;reload()},750)" onblur="skip_adjust=this.value;reload()" style="vertical-align:top;font-size:.8em;width:3em"/>'
+          body += '<p><span class="tooltip">Skip Adjust<span class="tooltiptext">Seconds to adjust the skip time video segments, if necessary. Try a negative number if the plays are ending before the video segments begin; use a positive number if the video segments are ending before the play happens.</span></span>: <input type="number" id="skip_adjust" value="' + skip_adjust + '" step="1" onchange="setTimeout(function(){skip_adjust=document.getElementById(\'skip_adjust\').value;reload()},750)" onblur="skip_adjust=this.value;reload()" style="width:3.5em"/></p>'
         }
-        body += '</p>' + "\n"
+        body += '</div>' + "\n"
       }
 
-      body += '<p><span class="tooltip">Pad<span class="tooltiptext">You can pad archive streams with random extra time at the end, to help conceal timeline spoilers.</span></span>: '
+      body += '<div class="section-card"><h3><span class="tooltip">Pad<span class="tooltiptext">You can pad archive streams with random extra time at the end, to help conceal timeline spoilers.</span></span></h3>'
+      body += '<div class="btn-group">'
       for (var i = 0; i < VALID_PAD.length; i++) {
         body += '<button '
         if ( pad == VALID_PAD[i] ) body += 'class="default" '
-        body += 'onclick="pad=\'' + VALID_PAD[i] + '\';reload()">' + VALID_PAD[i] + '</button> '
+        body += 'onclick="pad=\'' + VALID_PAD[i] + '\';reload()">' + VALID_PAD[i] + '</button>'
       }
-      body += '</p>' + "\n"
+      body += '</div></div>' + "\n"
 
       if ( (linkType == VALID_LINK_TYPES[1]) && (gameDate == today) ) {
-        body += '<p><span class="tooltip">Force VOD<span class="tooltiptext">For streams only: if your client does not support seeking in mlbserver live streams, turning this on will make the stream look like a VOD stream instead, allowing the client to start at the beginning and allowing the user to seek within it. You will need to reload the stream to watch/view past the current time, though.</span></span>: '
+        body += '<div class="section-card"><h3><span class="tooltip">Force VOD<span class="tooltiptext">For streams only: if your client does not support seeking in mlbserver live streams, turning this on will make the stream look like a VOD stream instead, allowing the client to start at the beginning and allowing the user to seek within it. You will need to reload the stream to watch/view past the current time, though.</span></span></h3>'
+        body += '<div class="btn-group">'
         for (var i = 0; i < VALID_FORCE_VOD.length; i++) {
           body += '<button '
           if ( force_vod == VALID_FORCE_VOD[i] ) body += 'class="default" '
-          body += 'onclick="force_vod=\'' + VALID_FORCE_VOD[i] + '\';reload()">' + VALID_FORCE_VOD[i] + '</button> '
+          body += 'onclick="force_vod=\'' + VALID_FORCE_VOD[i] + '\';reload()">' + VALID_FORCE_VOD[i] + '</button>'
         }
-        body += '<span class="tinytext">(if client does not support seeking in live streams)</span></p>' + "\n"
+        body += '</div>'
+        body += '<p class="tinytext">Use if your client does not support seeking in live streams</p>'
+        body += '</div>' + "\n"
       }
 
+    body += '</div>' + "\n" // close tab-settings
+
+    // Multiview tab
+    body += '<div id="tab-multiview" class="tab-content">' + "\n"
+
       if ( mediaType == VALID_MEDIA_TYPES[0] ) {
-        body += '<table><tr><td><table><tr><td>1</td><td>2</tr><tr><td>3</td><td>4</td></tr></table><td><span class="tooltip">Multiview / Alternate Audio / Sync<span class="tooltiptext">For video streams only: create a new live stream combining 1-4 separate video streams, using the layout shown at left (if more than 1 video stream is selected). Check the boxes next to feeds above to add/remove them, then click "Start" when ready, "Stop" when done watching, or "Restart" to stop and start with the currently selected streams. May take up to 15 seconds after starting before it is ready to play.<br/><br/>No video scaling is performed: defaults to 540p video for each stream, which can combine to make one 1080p stream. Audio defaults to English (TV) audio. If you specify a different audio track instead, you can use the box after each URL below to adjust the sync in seconds (use positive values if audio is early and the audio stream needs to be padded with silence at the beginning to line up with the video; negative values if audio is late, and audio needs to be trimmed from the beginning.)<br/><br/>TIP #1: You can enter just 1 video stream here, at any resolution, to take advantage of the audio sync or alternate audio features without using multiview -- a single video stream will not be re-encoded and will be presented at its full resolution.<br/><br/>TIP #2: You can also manually enter streams from other sources like <a href="https://www.npmjs.com/package/milbserver" target="_blank">milbserver</a> in the boxes below. Make sure any manually entered streams have the desired resolution.<br/><br/>WARNING #1: if the mlbserver process dies or restarts while multiview is active, the ffmpeg encoding process will be orphaned and must be killed manually.<br/><br/>WARNING #2: If you did not specify a hardware encoder for ffmpeg on the command line, this will use your server CPU for encoding. Either way, your system may not be able to keep up with processing 4 video streams at once. Try fewer streams if you have perisistent trouble.</span></span>: <a id="startmultiview" href="" onclick="startmultiview(this);return false">Start'
+        body += '<div class="section-card"><h3><span class="tooltip">Multiview / Alternate Audio / Sync<span class="tooltiptext">Create a new live stream combining 1-4 separate video streams. Check the boxes next to feeds on the Games tab to add/remove them, then click "Start" when ready.<br/><br/>No video scaling is performed: defaults to 540p video for each stream, which can combine to make one 1080p stream. Audio defaults to English (TV) audio. Use the sync box after each URL to adjust audio timing.<br/><br/>TIP: You can enter just 1 stream to use audio sync or alternate audio without multiview.<br/><br/>WARNING: If you did not specify a hardware encoder for ffmpeg, this will use your server CPU for encoding.</span></span></h3>'
+        body += '<p><button onclick="startmultiview(this);return false" id="startmultiview"'
+        if ( ffmpeg_status ) body += ' class="default"'
+        body += '>Start'
         if ( ffmpeg_status ) body += 'ed'
-        body += '</a> | <a id="stopmultiview" href="" onclick="stopmultiview(this);return false">Stop'
+        body += '</button> <button onclick="stopmultiview(this);return false" id="stopmultiview">Stop'
         if ( !ffmpeg_status ) body += 'ped'
-        body += '</a><br/>' + "\n"
-        body += '<span class="tinytext">(check boxes next to games to add, then click "Start";<br/>must click "Stop" link above when done, or manually kill ffmpeg)</span></td></tr><tr><td colspan="2">' + "\n"
+        body += '</button></p>' + "\n"
+        body += '<p class="tinytext">Check boxes next to games to add, then click Start. Click Stop when done.</p>' + "\n"
         for (var i=1; i<=4; i++) {
-          body += i + ': <textarea id="multiview' + i + '" rows=2 cols=60 oninput="this.value=stream_substitution(this.value)"></textarea>'
-          body += '<input type="number" id="sync' + i + '" value="0.0" step=".1" style="vertical-align:top;font-size:.8em;width:3em"/>'
-          body += '<br/>' + "\n"
+          body += '<div class="mv-stream"><span>' + i + '</span><textarea id="multiview' + i + '" rows=2 oninput="this.value=stream_substitution(this.value)"></textarea>'
+          body += '<input type="number" id="sync' + i + '" value="0.0" step=".1" title="Sync (seconds)"/></div>' + "\n"
         }
-        body += '<input type="checkbox" id="dvr"/> <span class="tooltip">DVR: allow pausing/seeking multiview<span class="tooltiptext">If this is enabled, it will use more disk space but you will be able to pause and seek in the multiview stream. Not necessary if you are strictly watching live.</span></span><br/>' + "\n"
-        body += '<input type="checkbox" id="faster" onchange="if (this.checked){document.getElementById(\'dvr\').checked=true}"/> <span class="tooltip">Encode faster than real-time<span class="tooltiptext">Implies DVR. Not necessary for live streams (which are only delivered in real-time), but if you want to seek ahead in archive streams using multiview, you may want to enable this. WARNING: ffmpeg may approach 100% CPU usage if you use this while combining multiple archive video streams in multiview.</span></span><br/>' + "\n"
-        body += '<input type="checkbox" id="reencode"/> <span class="tooltip">Re-encode all audio<span class="tooltiptext">Uses more CPU. Generally only necessary if you need the multiview stream to continue after one of the individual streams has ended. (Any streams with sync adjustments above will automatically be re-encoded, regardless of this setting.)</span></span><br/>' + "\n"
-        body += '<input type="checkbox" id="park_audio"/> <span class="tooltip">Park audio: filter out announcers<span class="tooltiptext">Implies re-encoding all audio. If this is enabled, an extra audio filter is applied to remove the announcer voices.</span></span><br/>' + "\n"
-        body += '<hr><span class="tooltip">Alternate audio URL and sync<span class="tooltiptext">Optional: you can also include a separate audio-only URL as an additional alternate audio track. Archive games will likely require a very large negative sync value, as the radio broadcasts may not be trimmed like the video archives.</span></span>:<br/><textarea id="audio_url" rows=2 cols=60 oninput="this.value=stream_substitution(this.value)"></textarea><input id="audio_url_seek" type="number" value="0" style="vertical-align:top;font-size:.8em;width:4em"/>'
-        body += '<hr>Watch: <a href="' + http_root + '/embed.html?msrc=' + encodeURIComponent(multiview_stream_url) + content_protect_b + '">Embed</a> | <a href="' + http_root + '/stream.m3u8?src=' + encodeURIComponent(multiview_stream_url) + content_protect_b + '">Stream</a> | <a href="' + http_root + '/chromecast.html?msrc=' + encodeURIComponent(multiview_stream_url) + content_protect_b + '">Chromecast</a> | <a href="' + http_root + '/advanced.html?msrc=' + encodeURIComponent(multiview_stream_url) + content_protect_b + '">Advanced</a> | <a href="' + http_root + '/download.ts?src=' + encodeURIComponent(multiview_stream_url) + content_protect_b + '&filename=' + gameDate + ' Multiview">Download</a><br/><span class="tinytext">Kodi STRM files: <a href="' + http_root + '/kodi.strm?src=' + encodeURIComponent(multiview_stream_url) + content_protect_b + '">Matrix/19+</a> (<a href="' + http_root + '/kodi.strm?version=18&src=' + encodeURIComponent(multiview_stream_url) + content_protect_b + '">Leia/18</a>)</span>'
-        body += '</td></tr></table><br/>' + "\n"
-    
-        body += '<table><tr><td><p><a name="streamfinder"/><span class="tooltip">Stream Finder Settings<span class="tooltiptext">Automatically switches between games according to your preferences. This program is not affiliated with Baseball Reference, do not contact them for support.</span></span></p><p><a download="mlbserverStreamFinder.txt" href="' + http_root + '/downloadsettings' + content_protect_a + '">Click to Download Currently Stored Settings</a></p><p><b><u>Step 1</b></u><br/>Export and download your desired Stream Finder settings at this link:<br/><a href="https://www.baseball-reference.com/stream-finder.shtml" target="_blank">https://www.baseball-reference.com/stream-finder.shtml</a></p><form method="POST" enctype="multipart/form-data" action="' + http_root + '/upload' + content_protect_a + '"><p><b><u>Step 2</b></u><br/>Click this button and select the settings file you just downloaded:<br/><input name="file" type="file" onchange="form.submit()"/></p></form></td></tr></table><br/>' + "\n"
+        body += '<div class="mv-options">'
+        body += '<label><input type="checkbox" id="dvr"/> <span class="tooltip">DVR<span class="tooltiptext">Allow pausing/seeking multiview. Uses more disk space.</span></span></label>'
+        body += '<label><input type="checkbox" id="faster" onchange="if (this.checked){document.getElementById(\'dvr\').checked=true}"/> <span class="tooltip">Faster<span class="tooltiptext">Encode faster than real-time. Implies DVR. Useful for seeking ahead in archive streams. High CPU usage.</span></span></label>'
+        body += '<label><input type="checkbox" id="reencode"/> <span class="tooltip">Re-encode<span class="tooltiptext">Re-encode all audio. More CPU. Needed if multiview must continue after one stream ends.</span></span></label>'
+        body += '<label><input type="checkbox" id="park_audio"/> <span class="tooltip">Park audio<span class="tooltiptext">Filter out announcers. Implies re-encoding all audio.</span></span></label>'
+        body += '</div>' + "\n"
+        body += '<hr>'
+        body += '<p><span class="tooltip">Alternate audio URL<span class="tooltiptext">Optional: include a separate audio-only URL as an alternate audio track. Archive games may require a large negative sync value.</span></span></p>'
+        body += '<div class="mv-stream"><span></span><textarea id="audio_url" rows=2 oninput="this.value=stream_substitution(this.value)"></textarea>'
+        body += '<input id="audio_url_seek" type="number" value="0" title="Sync (seconds)"/></div>'
+        body += '<hr>'
+        body += '<p>Watch multiview:</p>'
+        body += '<div class="link-row"><a href="' + http_root + '/embed.html?msrc=' + encodeURIComponent(multiview_stream_url) + content_protect_b + '">Embed</a> <a href="' + http_root + '/stream.m3u8?src=' + encodeURIComponent(multiview_stream_url) + content_protect_b + '">Stream</a> <a href="' + http_root + '/chromecast.html?msrc=' + encodeURIComponent(multiview_stream_url) + content_protect_b + '">Chromecast</a> <a href="' + http_root + '/advanced.html?msrc=' + encodeURIComponent(multiview_stream_url) + content_protect_b + '">Advanced</a> <a href="' + http_root + '/download.ts?src=' + encodeURIComponent(multiview_stream_url) + content_protect_b + '&filename=' + gameDate + ' Multiview">Download</a></div>'
+        body += '<p class="tinytext">Kodi: <a href="' + http_root + '/kodi.strm?src=' + encodeURIComponent(multiview_stream_url) + content_protect_b + '">Matrix/19+</a> | <a href="' + http_root + '/kodi.strm?version=18&src=' + encodeURIComponent(multiview_stream_url) + content_protect_b + '">Leia/18</a></p>'
+        body += '</div>' + "\n"
+
+        body += '<div class="section-card"><h3><a name="streamfinder"/><span class="tooltip">Stream Finder Settings<span class="tooltiptext">Automatically switches between games according to your preferences. This program is not affiliated with Baseball Reference, do not contact them for support.</span></span></h3>'
+        body += '<p><a download="mlbserverStreamFinder.txt" href="' + http_root + '/downloadsettings' + content_protect_a + '">Download Currently Stored Settings</a></p>'
+        body += '<p>1. Export your preferences from:<br/><a href="https://www.baseball-reference.com/stream-finder.shtml" target="_blank">baseball-reference.com/stream-finder</a></p>'
+        body += '<form method="POST" enctype="multipart/form-data" action="' + http_root + '/upload' + content_protect_a + '"><p>2. Upload the exported file:<br/><input name="file" type="file" onchange="form.submit()"/></p></form>'
+        body += '</div>' + "\n"
     }
 
-    body += '<table><tr><td>' + "\n"
+    body += '</div>' + "\n" // close tab-multiview
 
-    body += '<p><span class="tooltip">Live Channel Playlist, XMLTV Guide, ICS Calendar<span class="tooltiptext">Allows you to generate a M3U playlist of channels, and an XML file of guide listings for those channels, to import into TV/DVR/PVR software like Tvheadend or Jellyfin. You can also subscribe to the calendar links in your preferred calendar program/service to set up event notifications.<br/><br/>NOTE: May be helpful to specify a resolution above.</span></span>:</p>' + "\n"
+    // More tab
+    body += '<div id="tab-more" class="tab-content">' + "\n"
 
-    body += '<p><span class="tooltip">Scan Mode<span class="tooltiptext">During setup, some TV/DVR/PVR software will attempt to load all stream URLs. Turning Scan Mode ON will return a sample stream for all stream requests, thus satisfying that software without overloading mlbserver or excluding streams which aren\'t currently live. Once the channels are set up, turning Scan Mode OFF will restore normal stream behavior.<br/><br/>WARNING: Be sure your TV/DVR/PVR software doesn\'t periodically scan all channels automatically or you might overload mlbserver.</span></span>: '
+    body += '<div class="section-card"><h3><span class="tooltip">Channels / Guide / Calendar<span class="tooltiptext">Generate M3U playlist, XMLTV guide, and ICS calendar files for TV/DVR/PVR software like Tvheadend or Jellyfin. Subscribe to calendar links for event notifications.<br/><br/>NOTE: May be helpful to specify a resolution in Settings.</span></span></h3>' + "\n"
+
+    body += '<p><span class="tooltip">Scan Mode<span class="tooltiptext">During setup, some TV/DVR/PVR software will attempt to load all stream URLs. Turning Scan Mode ON will return a sample stream for all stream requests, thus satisfying that software without overloading mlbserver. Turn OFF to restore normal behavior.<br/><br/>WARNING: Be sure your software doesn\'t periodically scan all channels automatically.</span></span>: '
+    body += '<div class="btn-group" style="display:inline-flex">'
     for (var i = 0; i < VALID_SCAN_MODES.length; i++) {
       body += '<button '
       if ( scan_mode == VALID_SCAN_MODES[i] ) body += 'class="default" '
-      body += 'onclick="scan_mode=\'' + VALID_SCAN_MODES[i] + '\';reload()">' + VALID_SCAN_MODES[i] + '</button> '
+      body += 'onclick="scan_mode=\'' + VALID_SCAN_MODES[i] + '\';reload()">' + VALID_SCAN_MODES[i] + '</button>'
     }
-    body += ' <span class="tinytext">(ON plays sample for all stream requests)</span></p>' + "\n"
+    body += '</div></p>' + "\n"
 
     if ( !req.query.resolution ) {
       resolution = 'best'
     }
 
-    body += '<p><span class="tooltip">All<span class="tooltiptext">Will include all entitled live MLB broadcasts (games plus Big Inning, Game Changer, and Multiview, as well as MASN, MLB Network, SNLA, and/or SNY as appropriate). If favorite team(s) have been provided, it will also include affiliate games for those organizations. Channels/games subject to blackout will be omitted by default. See below for an additional option to override that.</span></span>: <a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + content_protect_b + '">channels.m3u</a> and <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + content_protect_b + '">guide.xml</a> and <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + content_protect_b + '">calendar.ics</a></p>' + "\n"
-
     let include_teams = 'ath,atl'
     if ( (session.credentials.fav_teams.length > 0) && (session.credentials.fav_teams[0].length > 0) ) {
       include_teams = session.credentials.fav_teams.toString()
     }
-    body += '<p><span class="tooltip">By team<span class="tooltiptext">Including a team (MLB only, by abbreviation, in a comma-separated list if more than 1) will include all of its broadcasts, or if that team is not broadcasting the game, it will include the national broadcast or opponent\'s broadcast if available. It will also include affiliate games for those organizations. Channels/games subject to blackout will be omitted by default. See below for an additional option to override that.</span></span>: <a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=' + include_teams + content_protect_b + '">channels.m3u</a> and <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=' + include_teams + content_protect_b + '">guide.xml</a> and <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=' + include_teams + content_protect_b + '">calendar.ics</a></p>' + "\n"
-    
-    body += '<p><span class="tooltip">By team w/ radio<span class="tooltiptext">Same as above, but defaults to that team\'s radio track, if available.</span></span>: <a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=' + include_teams + '&audio_track=radio' + content_protect_b + '">channels.m3u</a> and <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&audio_track=radio' + content_protect_b + '">guide.xml</a> and <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&audio_track=radio' + content_protect_b + '">calendar.ics</a></p>' + "\n"
-    
-    body += '<p><span class="tooltip">By team w/ Spanish<span class="tooltiptext">Same as above, but defaults to that team\'s Spanish radio track, if available.</span></span>: <a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=' + include_teams + '&audio_track=spanish' + content_protect_b + '">channels.m3u</a> and <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&audio_track=spanish' + content_protect_b + '">guide.xml</a> and <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&audio_track=spanish' + content_protect_b + '">calendar.ics</a></p>' + "\n"
 
-    body += '<p><span class="tooltip">Include blackouts<span class="tooltiptext">An optional parameter added to the URL will include channels/games subject to blackout (although you may not be able to play those games).</span></span>: <a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=' + include_teams + '&includeBlackouts=true' + content_protect_b + '">channels.m3u</a> and <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&includeBlackouts=true' + content_protect_b + '">guide.xml</a> and <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&includeBlackouts=true' + content_protect_b + '">calendar.ics</a></p>' + "\n"
+    body += '<p><span class="tooltip">All<span class="tooltiptext">All entitled live MLB broadcasts including Big Inning, Game Changer, Multiview, and regional networks as appropriate. Blackouts omitted by default.</span></span></p><div class="link-row"><a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + content_protect_b + '">m3u</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + content_protect_b + '">xml</a> <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + content_protect_b + '">ics</a></div>' + "\n"
+
+    body += '<p><span class="tooltip">By team<span class="tooltiptext">Include a team\'s broadcasts (MLB only, by abbreviation). Falls back to national or opponent broadcast. Includes affiliate games.</span></span></p><div class="link-row"><a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=' + include_teams + content_protect_b + '">m3u</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=' + include_teams + content_protect_b + '">xml</a> <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=' + include_teams + content_protect_b + '">ics</a></div>' + "\n"
+
+    body += '<p><span class="tooltip">By team w/ radio<span class="tooltiptext">Same as above, but defaults to that team\'s radio track.</span></span></p><div class="link-row"><a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=' + include_teams + '&audio_track=radio' + content_protect_b + '">m3u</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&audio_track=radio' + content_protect_b + '">xml</a> <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&audio_track=radio' + content_protect_b + '">ics</a></div>' + "\n"
+
+    body += '<p><span class="tooltip">By team w/ Spanish<span class="tooltiptext">Same as above, but defaults to that team\'s Spanish radio track.</span></span></p><div class="link-row"><a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=' + include_teams + '&audio_track=spanish' + content_protect_b + '">m3u</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&audio_track=spanish' + content_protect_b + '">xml</a> <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&audio_track=spanish' + content_protect_b + '">ics</a></div>' + "\n"
+
+    body += '<p><span class="tooltip">Include blackouts<span class="tooltiptext">Include channels/games subject to blackout (you may not be able to play them).</span></span></p><div class="link-row"><a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=' + include_teams + '&includeBlackouts=true' + content_protect_b + '">m3u</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&includeBlackouts=true' + content_protect_b + '">xml</a> <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&includeBlackouts=true' + content_protect_b + '">ics</a></div>' + "\n"
 
     let exclude_teams = 'ath,atl'
-    body += '<p><span class="tooltip">Exclude a team<span class="tooltiptext">Excluding a team (MLB only, by abbreviation, in a comma-separated list if more than 1) will exclude every game involving that team. Note that blackouts are already excluded without the need to specify this parameter.</span></span>: <a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&excludeTeams=' + exclude_teams + content_protect_b + '">m3u</a> and <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&excludeTeams=' + exclude_teams + content_protect_b + '">xml</a> and <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&excludeTeams=' + exclude_teams + content_protect_b + '">ics</a></p>' + "\n"
+    body += '<p><span class="tooltip">Exclude a team<span class="tooltiptext">Exclude every game involving a team (by abbreviation). Blackouts are already excluded without this.</span></span></p><div class="link-row"><a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&excludeTeams=' + exclude_teams + content_protect_b + '">m3u</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&excludeTeams=' + exclude_teams + content_protect_b + '">xml</a> <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&excludeTeams=' + exclude_teams + content_protect_b + '">ics</a></div>' + "\n"
 
-    body += '<p><span class="tooltip">Include (or exclude) Winter Leagues<span class="tooltiptext">Winter leagues include the Arizona Fall League, Dominican Winter League aka Liga de Beisbol Dominicano, and Mexican Winter League aka Liga Mexicana del Pacífico. Live stream only, does not support starting from the beginning or certain innings, skip options, etc.</span></span>: <a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=winter' + content_protect_b + '">m3u</a> and <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=winter' + content_protect_b + '">xml</a> and <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=winter' + content_protect_b + '">ics</a></p>' + "\n"
+    body += '<p><span class="tooltip">Winter Leagues<span class="tooltiptext">Arizona Fall League, Dominican Winter League, and Liga Mexicana del Pacífico. Live stream only.</span></span></p><div class="link-row"><a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=winter' + content_protect_b + '">m3u</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=winter' + content_protect_b + '">xml</a> <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=winter' + content_protect_b + '">ics</a></div>' + "\n"
 
     if ( entitlements.includes('MASN_110') ) {
-      body += '<p><span class="tooltip">Include (or exclude) MASN<span class="tooltiptext">MASN live stream for entitled subscribers. <a href="https://support.mlb.com/s/article/MASN-In-Market-Offering">See here for more information</a>.</span></span>: <a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=masn' + content_protect_b + '">m3u</a> and <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=masn' + content_protect_b + '">xml</a></p>' + "\n"
+      body += '<p><span class="tooltip">MASN<span class="tooltiptext">MASN live stream for entitled subscribers.</span></span></p><div class="link-row"><a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=masn' + content_protect_b + '">m3u</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=masn' + content_protect_b + '">xml</a></div>' + "\n"
     }
 
     if ( entitlements.includes('MLBN') || entitlements.includes('EXECMLB') || entitlements.includes('MLBTVMLBNADOBEPASS') ) {
-      body += '<p><span class="tooltip">Include (or exclude) MLB Network<span class="tooltiptext">MLB Network live stream is now available in the USA for paid MLBTV subscribers or as a paid add-on, in addition to authenticated TV subscribers. <a href="https://support.mlb.com/s/article/MLB-Network-Streaming-FAQ">See here for more information</a>.</span></span>: <a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=mlbn' + content_protect_b + '">m3u</a> and <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=mlbn' + content_protect_b + '">xml</a></p>' + "\n"
+      body += '<p><span class="tooltip">MLB Network<span class="tooltiptext">MLB Network live stream for paid MLBTV subscribers or as a paid add-on.</span></span></p><div class="link-row"><a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=mlbn' + content_protect_b + '">m3u</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=mlbn' + content_protect_b + '">xml</a></div>' + "\n"
     }
 
     if ( entitlements.includes('SNLA_119') ) {
-      body += '<p><span class="tooltip">Include (or exclude) SportsNet LA<span class="tooltiptext">SNLA live stream for entitled subscribers. <a href="https://support.mlb.com/s/article/SNLA-Plus-Subscription-Packages">See here for more information</a>.</span></span>: <a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=snla' + content_protect_b + '">m3u</a> and <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=snla' + content_protect_b + '">xml</a></p>' + "\n"
+      body += '<p><span class="tooltip">SportsNet LA<span class="tooltiptext">SNLA live stream for entitled subscribers.</span></span></p><div class="link-row"><a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=snla' + content_protect_b + '">m3u</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=snla' + content_protect_b + '">xml</a></div>' + "\n"
     }
 
     if ( entitlements.includes('SNY_121') ) {
-      body += '<p><span class="tooltip">Include (or exclude) SNY<span class="tooltiptext">SNY live stream for entitled subscribers. <a href="https://support.mlb.com/s/article/SNY-In-Market-Offering">See here for more information</a>.</span></span>: <a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=sny' + content_protect_b + '">m3u</a> and <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=sny' + content_protect_b + '">xml</a></p>' + "\n"
+      body += '<p><span class="tooltip">SNY<span class="tooltiptext">SNY live stream for entitled subscribers.</span></span></p><div class="link-row"><a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=sny' + content_protect_b + '">m3u</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=sny' + content_protect_b + '">xml</a></div>' + "\n"
     }
 
-    body += '<p><span class="tooltip">Include (or exclude) Big Inning<span class="tooltiptext">Big Inning is the live look-in and highlights show. <a href="https://www.mlb.com/live-stream-games/big-inning">See here for more information</a>.</span></span>: <a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=biginning' + content_protect_b + '">m3u</a> and <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=biginning' + content_protect_b + '">xml</a> and <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=biginning' + content_protect_b + '">ics</a></p>' + "\n"
+    body += '<p><span class="tooltip">Big Inning<span class="tooltiptext">Live look-in and highlights show.</span></span></p><div class="link-row"><a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=biginning' + content_protect_b + '">m3u</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=biginning' + content_protect_b + '">xml</a> <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=biginning' + content_protect_b + '">ics</a></div>' + "\n"
 
     let gamechanger_resolution = resolution
     if ( gamechanger_resolution == VALID_RESOLUTIONS[0] ) {
       gamechanger_resolution = 'best'
     }
-    body += '<p><span class="tooltip">Include (or exclude) Game Changer<span class="tooltiptext">The game changer stream will automatically switch between the highest leverage active live non-blackout games, and should be available whenever there are such games available. Does not support adaptive bitrate switching, will default to best resolution if not specified.</span></span>: <a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + gamechanger_resolution + '&includeTeams=gamechanger' + content_protect_b + '">m3u</a> and <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=gamechanger' + content_protect_b + '">xml</a> and <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=gamechanger' + content_protect_b + '">ics</a></p>' + "\n"
-    
-    body += '<p><span class="tooltip">Include (or exclude) Stream Finder<span class="tooltiptext">The stream finder stream will automatically switch between games according to your uploaded preferences. This stream is not affiliated with Baseball Reference, do not contact them for support. Visit <a href="http://bit.ly/bbrefsf">http://bit.ly/bbrefsf</a> to create and export your preferences, then upload and save them to mlbserver <a href="#streamfinder">above</a>. Does not support adaptive bitrate switching, will default to best resolution if not specified.</span></span>: <a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + gamechanger_resolution + '&includeTeams=streamfinder' + content_protect_b + '">m3u</a> and <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=streamfinder' + content_protect_b + '">xml</a> and <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=streamfinder' + content_protect_b + '">ics</a></p>' + "\n"
+    body += '<p><span class="tooltip">Game Changer<span class="tooltiptext">Auto-switches between highest leverage live games.</span></span></p><div class="link-row"><a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + gamechanger_resolution + '&includeTeams=gamechanger' + content_protect_b + '">m3u</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=gamechanger' + content_protect_b + '">xml</a> <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=gamechanger' + content_protect_b + '">ics</a></div>' + "\n"
 
-    body += '<p><span class="tooltip">Include (or exclude) Multiview<span class="tooltiptext">Requires starting and stopping the multiview stream from the web interface.</span></span>: <a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&includeTeams=multiview' + content_protect_b + '">m3u</a> and <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=multiview' + content_protect_b + '">xml</a> and <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=multiview' + content_protect_b + '">ics</a></p>' + "\n"
+    body += '<p><span class="tooltip">Stream Finder<span class="tooltiptext">Auto-switches based on your uploaded preferences. Not affiliated with Baseball Reference.</span></span></p><div class="link-row"><a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + gamechanger_resolution + '&includeTeams=streamfinder' + content_protect_b + '">m3u</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=streamfinder' + content_protect_b + '">xml</a> <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=streamfinder' + content_protect_b + '">ics</a></div>' + "\n"
+
+    body += '<p><span class="tooltip">Multiview<span class="tooltiptext">Requires starting/stopping from the Multiview tab.</span></span></p><div class="link-row"><a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&includeTeams=multiview' + content_protect_b + '">m3u</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=multiview' + content_protect_b + '">xml</a> <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=multiview' + content_protect_b + '">ics</a></div>' + "\n"
 
     if ( argv.free ) {
-      body += '<p><span class="tooltip">Free games only<span class="tooltiptext">Only includes games marked as free. Blackouts still apply. Channels/games subject to blackout will be omitted by default.</span></span>: <a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=free' + content_protect_b + '">m3u</a> and <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=free' + content_protect_b + '">xml</a> and <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=free' + content_protect_b + '">ics</a></p>' + "\n"
+      body += '<p><span class="tooltip">Free games only<span class="tooltiptext">Only games marked as free. Blackouts still apply.</span></span></p><div class="link-row"><a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeTeams=free' + content_protect_b + '">m3u</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=free' + content_protect_b + '">xml</a> <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=free' + content_protect_b + '">ics</a></div>' + "\n"
     }
 
-    body += '<p><span class="tooltip">Include affiliates by org<span class="tooltiptext">Including an organization (by MLB team abbreviation, in a comma-separated list if more than 1) will include all of its affiliate broadcasts, or if that affiliate is not broadcasting the game, it will include the opponent\'s broadcast if available. If this option is not specified, but favorite team(s) have been provided, affiliate games for those organizations will be included anyway.</span></span>: <a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeOrgs=ath,atl' + content_protect_b + '">m3u</a> and <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeOrgs=ath' + content_protect_b + '">xml</a> and <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeOrgs=ath' + content_protect_b + '">ics</a></p>' + "\n"
+    body += '<p><span class="tooltip">Affiliates by org<span class="tooltiptext">Include affiliate broadcasts by MLB parent org abbreviation.</span></span></p><div class="link-row"><a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeOrgs=ath,atl' + content_protect_b + '">m3u</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeOrgs=ath' + content_protect_b + '">xml</a> <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeOrgs=ath' + content_protect_b + '">ics</a></div>' + "\n"
 
-    body += '<p><span class="tooltip">Include by level<span class="tooltiptext">Including a level (AAA, AA, A+ encoded as A%2B, or A, in a comma-separated list if more than 1) will include all of its broadcasts, and exclude all other levels.</span></span>: <a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeLevels=a%2B,aaa' + content_protect_b + '">m3u</a> and <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeLevels=a%2B,aaa' + content_protect_b + '">xml</a> and <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeLevels=a%2B,aaa' + content_protect_b + '">ics</a></p>' + "\n"
+    body += '<p><span class="tooltip">By level<span class="tooltiptext">Filter by level (AAA, AA, A+ encoded as A%2B, or A).</span></span></p><div class="link-row"><a href="' + http_root + '/channels.m3u?mediaType=' + mediaType + '&resolution=' + resolution + '&includeLevels=a%2B,aaa' + content_protect_b + '">m3u</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeLevels=a%2B,aaa' + content_protect_b + '">xml</a> <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeLevels=a%2B,aaa' + content_protect_b + '">ics</a></div>' + "\n"
 
-    body += '<p><span class="tooltip">Include teams in titles<span class="tooltiptext">An optional parameter added to the URL will include team names in the ICS/XML titles. A value of "channels" will format the titles in the style of the <a href="https://community.getchannels.com/t/mlb-tv-for-channels/27492">legacy Channels container</a>.</span></span>: <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&includeTeamsInTitles=true' + content_protect_b + '">guide.xml</a> or <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&includeTeamsInTitles=channels' + content_protect_b + '">legacy</a>, and <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&includeTeamsInTitles=true' + content_protect_b + '">calendar.ics</a></p>' + "\n"
+    body += '<hr>'
+    body += '<p><span class="tooltip">Teams in titles<span class="tooltiptext">Include team names in ICS/XML titles.</span></span></p><div class="link-row"><a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&includeTeamsInTitles=true' + content_protect_b + '">xml</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&includeTeamsInTitles=channels' + content_protect_b + '">legacy</a> <a href="' + http_root + '/calendar.ics?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&includeTeamsInTitles=true' + content_protect_b + '">ics</a></div>' + "\n"
 
-    body += '<p><span class="tooltip">Create Off Air events between games<span class="tooltiptext">An optional parameter added to the URL will create "Off Air" events in the XML guide, listing the time of the next game on that channel. A value of "channels" will format the events in the style of the <a href="https://community.getchannels.com/t/mlb-tv-for-channels/27492">legacy Channels container</a>.</span></span>: <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&offAir=true' + content_protect_b + '">guide.xml</a> or <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&offAir=channels' + content_protect_b + '">legacy</a></p>' + "\n"
+    body += '<p><span class="tooltip">Off Air events<span class="tooltiptext">Create "Off Air" events in the XML guide between games.</span></span></p><div class="link-row"><a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&offAir=true' + content_protect_b + '">xml</a> <a href="' + http_root + '/guide.xml?mediaType=' + mediaType + '&includeTeams=' + include_teams + '&offAir=channels' + content_protect_b + '">legacy</a></div>' + "\n"
 
-    body += '</td></tr></table><br/>' + "\n"
+    body += '</div>' + "\n" // close channels section-card
 
-    body += '<table><tr><td>' + "\n"
-    body += '<p><span class="tooltip">Example links<span class="tooltiptext">Some examples how to generate predictable links.</span></span>:</p>' + "\n"
-    body += '<p>' + "\n"
+    body += '<div class="section-card"><h3><span class="tooltip">Example Links<span class="tooltiptext">Examples of predictable direct links to streams.</span></span></h3>' + "\n"
     let example_types = [ ['embed.html', 'Embed'], ['stream.m3u8', 'Stream'], ['chromecast.html', 'Chromecast'], ['kodi.strm', 'Kodi'] ]
 
     let example_team = 'ath'
@@ -2730,48 +2815,61 @@ app.get('/', async function(req, res) {
     }
 
     for (var i=0; i<examples.length; i++) {
-      body += '&bull; ' + examples[i][0] + ': '
+      body += '<p>' + examples[i][0] + '</p><div class="link-row">'
       for (var j=0; j<example_types.length; j++) {
         body += '<a href="' + http_root + '/' + example_types[j][0] + examples[i][1]
         body += content_protect_b
         body += '">' + example_types[j][1] + '</a>'
-        if ( j < (example_types.length-1) ) {
-          body += ' | '
-        } else {
-          body += '<br/>' + "\n"
-        }
       }
+      body += '</div>' + "\n"
     }
-    body += '</p>' + "\n"
 
     include_teams = 'ath,atl'
-    body += '<p><span class="tooltip">Game Changer by team examples<span class="tooltiptext">Game Changer supports specifying certain teams to include or exclude. Useful for following a group of teams.</span></span>:</p>' + "\n"
-    body += '<p>' + "\n"
+    body += '<hr>'
+    body += '<p><span class="tooltip">Game Changer by team<span class="tooltiptext">Game Changer supports specifying certain teams to include or exclude. Useful for following a group of teams.</span></span></p>' + "\n"
     let gamechanger_streamURL = server + '/gamechanger.m3u8?resolution=best' + content_protect_b
     let gamechanger_types = ['in', 'ex']
     for (var i=0; i<gamechanger_types.length; i++) {
       let example_streamURL = gamechanger_streamURL + '&' + gamechanger_types[i] + 'cludeTeams=' + include_teams
-      body += '&bull; ' + gamechanger_types[i] + 'clude: <a href="' + http_root + '/embed.html?src=' + encodeURIComponent(example_streamURL) + '&startFrom=' + VALID_START_FROM[1] + content_protect_b + '">Embed</a> | <a href="' + example_streamURL + '">Stream</a> | <a href="' + http_root + '/chromecast.html?src=' + encodeURIComponent(example_streamURL) + content_protect_b + '">Chromecast</a> | <a href="' + http_root + '/advanced.html?src=' + encodeURIComponent(example_streamURL) + content_protect_b + '">Advanced</a> | <a href="' + http_root + '/kodi.strm?src=' + encodeURIComponent(example_streamURL) + content_protect_b + '">Kodi</a><br/>' + "\n"
+      body += '<p>' + gamechanger_types[i] + 'clude</p><div class="link-row"><a href="' + http_root + '/embed.html?src=' + encodeURIComponent(example_streamURL) + '&startFrom=' + VALID_START_FROM[1] + content_protect_b + '">Embed</a> <a href="' + example_streamURL + '">Stream</a> <a href="' + http_root + '/chromecast.html?src=' + encodeURIComponent(example_streamURL) + content_protect_b + '">Chromecast</a> <a href="' + http_root + '/advanced.html?src=' + encodeURIComponent(example_streamURL) + content_protect_b + '">Advanced</a> <a href="' + http_root + '/kodi.strm?src=' + encodeURIComponent(example_streamURL) + content_protect_b + '">Kodi</a></div>' + "\n"
     }
-    
-    body += '<p><span class="tooltip">Comskip link examples<span class="tooltiptext">You can generate a <a href="https://github.com/erikkaashoek/Comskip">Comskip</a>-style file to automatically skip sections (breaks, idle time, or non-action pitches) of games you record using DVR software when watched in compatible players. For example, if you record a game from your local OTA channel using Tvheadend, you can then fetch one of these Comskip files, put it in the same directory with the same name as your recorded video file, and Kodi will automatically skip those sections while you watch the video.<br><br>Specifying the team and broadcast_start_timestamp in the URL is required! For the timestamp, use the  time your DVR software began the recording. This should be your local time in YYYY-MM-DDTHH:MM:SS format.<br><br>Specifying a skip_adjust value in the URL is recommended, to adjust for broadcast delays. This will vary across different channels and different video sources.<br><br>For the txt file format, specifying the video frame rate (fps) in the URL is also required. This will commonly be either 30, 59.94, or 60, depending on your video source.<br><br>Optionally, setting pad to "on" will generate random extra skips at the end, to help avoid timeline spoilers.</span></span>: <a href="' + http_root + '/comskip.edl?team=CHC&date=2025-10-01&pad=on&skip=pitches&skip_adjust=11&broadcast_start_timestamp=2025-10-01T14:00:00' + content_protect_a + '">comskip.edl</a> or <a href="' + http_root + '/comskip.txt?team=CHC&date=2025-10-01&pad=on&skip=pitches&skip_adjust=11&broadcast_start_timestamp=2025-10-01T14:00:00&fps=59.94' + content_protect_a + '">comskip.txt</a></p>' + "\n"
-    
-    body += '<p><span class="tooltip">MPEG-TS examples<span class="tooltiptext">Experimental feature: a MPEGTS output format where you can adjust the audio sync with a URL parameter. Useful if the radio track is a consistent number of seconds ahead or behind the video track. Use positive sync values if radio is early, or negative values if radio is late.</span></span>: <a href="' + http_root + '/stream.ts?team=' + example_team + content_protect_a + '">Stream</a> or <a href="' + http_root + '/stream.ts?team=' + example_team + '&audio_track=radio&sync=2.3' + content_protect_a + '">Stream w/ radio sync</a></p>' + "\n"
 
-    body += '</p></td></tr></table><br/>' + "\n"
+    body += '<hr>'
+    body += '<p><span class="tooltip">Comskip<span class="tooltiptext">Generate Comskip-style files to skip sections of recorded games in compatible DVR players. Requires team and broadcast_start_timestamp parameters.</span></span></p><div class="link-row"><a href="' + http_root + '/comskip.edl?team=CHC&date=2025-10-01&pad=on&skip=pitches&skip_adjust=11&broadcast_start_timestamp=2025-10-01T14:00:00' + content_protect_a + '">comskip.edl</a> <a href="' + http_root + '/comskip.txt?team=CHC&date=2025-10-01&pad=on&skip=pitches&skip_adjust=11&broadcast_start_timestamp=2025-10-01T14:00:00&fps=59.94' + content_protect_a + '">comskip.txt</a></div>' + "\n"
 
-    body += '<p><span class="tooltip">Sample video<span class="tooltiptext">A sample stream. Useful for testing and troubleshooting.</span></span>: <a href="' + http_root + '/embed.html' + content_protect_a + '">Embed</a> | <a href="' + http_root + '/stream.m3u8' + content_protect_a + '">Stream</a> | <a href="' + http_root + '/chromecast.html' + content_protect_a + '">Chromecast</a> | <a href="' + http_root + '/advanced.html' + content_protect_a + '">Advanced</a></p>' + "\n"
+    body += '<p><span class="tooltip">MPEG-TS<span class="tooltiptext">Experimental: MPEGTS output format with audio sync adjustment via URL parameter.</span></span></p><div class="link-row"><a href="' + http_root + '/stream.ts?team=' + example_team + content_protect_a + '">Stream</a> <a href="' + http_root + '/stream.ts?team=' + example_team + '&audio_track=radio&sync=2.3' + content_protect_a + '">w/ radio sync</a></div>' + "\n"
 
-    body += '<p><span class="tooltip">Bookmarklets for MLB.com<span class="tooltiptext">If you watch at MLB.com, drag these bookmarklets to your bookmarks toolbar and use them to hide parts of the interface.</span></span>: <a href="javascript:(function(){let x=document.querySelector(\'#mlbtv-stats-panel\');if(x.style.display==\'none\'){x.style.display=\'initial\';}else{x.style.display=\'none\';}})();">Boxscore</a> | <a href="javascript:(function(){let x=document.querySelector(\'.mlbtv-header-container\');if(x.style.display==\'none\'){let y=document.querySelector(\'.mlbtv-players-container\');y.style.display=\'none\';x.style.display=\'initial\';setTimeout(function(){y.style.display=\'initial\';},15);}else{x.style.display=\'none\';}})();">Scoreboard</a> | <a href="javascript:(function(){let x=document.querySelector(\'.mlbtv-container--footer\');if(x.style.display==\'none\'){let y=document.querySelector(\'.mlbtv-players-container\');y.style.display=\'none\';x.style.display=\'initial\';setTimeout(function(){y.style.display=\'initial\';},15);}else{x.style.display=\'none\';}})();">Linescore</a> | <a href="javascript:(function(){let x=document.querySelector(\'#mlbtv-stats-panel\');if(x.style.display==\'none\'){x.style.display=\'initial\';}else{x.style.display=\'none\';}x=document.querySelector(\'.mlbtv-header-container\');if(x.style.display==\'none\'){x.style.display=\'initial\';}else{x.style.display=\'none\';}x=document.querySelector(\'.mlbtv-container--footer\');if(x.style.display==\'none\'){let y=document.querySelector(\'.mlbtv-players-container\');y.style.display=\'none\';x.style.display=\'initial\';setTimeout(function(){y.style.display=\'initial\';},15);}else{x.style.display=\'none\';}})();">All</a></p>' + "\n"
+    body += '</div>' + "\n" // close examples section-card
 
-    // Print version
-    body += '<p class="tinytext">Version ' + version + ' (<a href="' + http_root + '/clearcache">clear session and cache</a>)</p>' + "\n"
+    body += '<div class="section-card"><h3>Tools</h3>' + "\n"
+    body += '<p><span class="tooltip">Sample video<span class="tooltiptext">A sample stream for testing and troubleshooting.</span></span></p><div class="link-row"><a href="' + http_root + '/embed.html' + content_protect_a + '">Embed</a> <a href="' + http_root + '/stream.m3u8' + content_protect_a + '">Stream</a> <a href="' + http_root + '/chromecast.html' + content_protect_a + '">Chromecast</a> <a href="' + http_root + '/advanced.html' + content_protect_a + '">Advanced</a></div>' + "\n"
+
+    body += '<p><span class="tooltip">Bookmarklets for MLB.com<span class="tooltiptext">Drag these to your bookmarks toolbar to toggle parts of the MLB.com interface.</span></span></p><div class="link-row"><a href="javascript:(function(){let x=document.querySelector(\'#mlbtv-stats-panel\');if(x.style.display==\'none\'){x.style.display=\'initial\';}else{x.style.display=\'none\';}})();">Boxscore</a> <a href="javascript:(function(){let x=document.querySelector(\'.mlbtv-header-container\');if(x.style.display==\'none\'){let y=document.querySelector(\'.mlbtv-players-container\');y.style.display=\'none\';x.style.display=\'initial\';setTimeout(function(){y.style.display=\'initial\';},15);}else{x.style.display=\'none\';}})();">Scoreboard</a> <a href="javascript:(function(){let x=document.querySelector(\'.mlbtv-container--footer\');if(x.style.display==\'none\'){let y=document.querySelector(\'.mlbtv-players-container\');y.style.display=\'none\';x.style.display=\'initial\';setTimeout(function(){y.style.display=\'initial\';},15);}else{x.style.display=\'none\';}})();">Linescore</a> <a href="javascript:(function(){let x=document.querySelector(\'#mlbtv-stats-panel\');if(x.style.display==\'none\'){x.style.display=\'initial\';}else{x.style.display=\'none\';}x=document.querySelector(\'.mlbtv-header-container\');if(x.style.display==\'none\'){x.style.display=\'initial\';}else{x.style.display=\'none\';}x=document.querySelector(\'.mlbtv-container--footer\');if(x.style.display==\'none\'){let y=document.querySelector(\'.mlbtv-players-container\');y.style.display=\'none\';x.style.display=\'initial\';setTimeout(function(){y.style.display=\'initial\';},15);}else{x.style.display=\'none\';}})();">All</a></div>' + "\n"
+
+    body += '<hr>'
+    body += '<p class="tinytext">Version ' + version + ' &middot; <a href="' + http_root + '/clearcache">Clear session and cache</a></p>' + "\n"
+
+    body += '</div>' + "\n" // close tools section-card
+
+    body += '</div>' + "\n" // close tab-more
+
+    // Restore active tab and toggle states from localStorage
+    body += '<script>try{var st=localStorage.getItem("mlbs_activeTab");if(st&&document.getElementById("tab-"+st)){switchTab(st)}}catch(e){}try{if(localStorage.getItem("mlbs_filtersOpen")==="1"){document.getElementById("filter-details").style.display="block";document.getElementById("filter-arrow").textContent="\\u25B2"}}catch(e){}try{if(localStorage.getItem("mlbs_specialFeeds")==="1"&&document.getElementById("special-feeds")){document.getElementById("special-feeds").style.display="block";document.getElementById("special-feeds-arrow").textContent="\\u25B2"}}catch(e){}</script>' + "\n"
 
     // Datepicker functions
     body += '<script>var datePicker=document.getElementById("gameDate");function changeDate(e){date=datePicker.value;reload()}function removeDate(e){datePicker.removeEventListener("change",changeDate,false);datePicker.addEventListener("blur",changeDate,false);if(e.keyCode===13){date=datePicker.value;reload()}}datePicker.addEventListener("change",changeDate,false);datePicker.addEventListener("keypress",removeDate,false)</script>' + "\n"
 
     // Highlights modal defintion
     body += '<div id="myModal" class="modal"><div class="modal-content"><span class="close">&times;</span><div id="highlights"></div></div></div>'
+
+    // Game detail modal definition
+    body += '<div id="gameModal"><div class="modal-content"><span class="close-game" onclick="closeGameModal()">&times;</span><div id="gameModalHeader"></div><div id="gameModalFeeds"></div></div></div>'
+
+    // Game detail modal functions
+    body += '<script>var gameModal=document.getElementById("gameModal");var gameModalHeader=document.getElementById("gameModalHeader");var gameModalFeeds=document.getElementById("gameModalFeeds");var gameModalSourceCard=null;function openGameModal(card){if(gameModalSourceCard===card){closeGameModal();return}if(gameModalSourceCard){closeGameModal()}gameModalSourceCard=card;var header=card.querySelector(".game-header");var pitchers=card.querySelector(".game-pitchers");var feeds=card.querySelector(".game-feeds");var headerHTML="<div class=\'modal-teams\'>"+header.querySelector(".game-teams").innerHTML+"</div>";var stateEl=header.querySelector(".game-state");if(stateEl&&stateEl.innerHTML){headerHTML+="<div class=\'modal-state\'>"+stateEl.innerHTML+"</div>"}if(pitchers){headerHTML+="<div class=\'modal-pitchers\'>"+pitchers.innerHTML+"</div>"}gameModalHeader.innerHTML=headerHTML;if(feeds){gameModalFeeds.appendChild(feeds)}gameModal.style.display="block"}function closeGameModal(){if(gameModalSourceCard){var feeds=gameModalFeeds.querySelector(".game-feeds");if(feeds){gameModalSourceCard.appendChild(feeds)}gameModalSourceCard=null}gameModal.style.display="none"}</script>' + "\n"
+
+    // Feed count badges
+    body += '<script>document.addEventListener("DOMContentLoaded",function(){var cards=document.querySelectorAll(".game-card");for(var i=0;i<cards.length;i++){var feeds=cards[i].querySelector(".game-feeds");if(feeds){var entries=feeds.querySelectorAll(".feed-entry");var count=entries.length;if(count===0){var links=feeds.querySelectorAll("a,.feed-inactive");count=links.length}if(count>0){var badge=document.createElement("span");badge.className="feed-count";badge.textContent=count+" feed"+(count>1?"s":"")+" \\u203A";var header=cards[i].querySelector(".game-header");if(header){header.appendChild(badge)}}}}})</script>' + "\n"
 
     // Highlights modal functions
     body += `<script type="text/javascript">
@@ -2806,7 +2904,8 @@ function parsehighlightsresponse(responsetext) {
     }
     modaltext += "</ul>";
     highlightsModal.innerHTML = modaltext;
-    modal.style.display = "block"
+    modal.style.display = "block";
+    if(gameModal.style.display==="block"){modal.style.zIndex="3"}else{modal.style.zIndex=""}
   } catch (e) {
     alert("Error processing highlights: " + e.message)
   }
@@ -2817,10 +2916,14 @@ function showhighlights(gamePk, gameDate) {
 }
 span.onclick = function() {
   modal.style.display = "none";
+  modal.style.zIndex = "";
 }
 `
 
-    body += 'window.onclick = function(event) { if (event.target == modal) { modal.style.display = "none"; } }</script>' + "\n"
+    body += 'window.onclick = function(event) { if (event.target == modal) { modal.style.display = "none"; modal.style.zIndex = ""; } else if (event.target == gameModal) { closeGameModal(); } }</script>' + "\n"
+
+    // Service worker registration
+    body += '<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("' + http_root + '/sw.js' + content_protect_a + '").catch(function(){})}</script>' + "\n"
 
     body += "</body></html>"
 
@@ -2924,7 +3027,7 @@ function goBack() {
 </head>
 <body onkeydown="myKeyPress(event)">
 <div class="video-wrapper">
-<video id="video" class="video-js vjs-fill"`
+<video id="video" class="video-js vjs-fill" playsinline webkit-playsinline autopictureinpicture`
   if ( controls == VALID_CONTROLS[0] ) {
     body += ' controls'
   }
@@ -2980,6 +3083,18 @@ function myKeyPress(e) {
 }
 </script>
 <p><button onclick="goBack()">Back</button></p>
+<script>
+var vid=document.getElementById("video");
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="hidden"&&!vid.paused){
+    if(document.pictureInPictureEnabled&&vid.requestPictureInPicture){
+      vid.requestPictureInPicture().catch(function(){});
+    }else if(vid.webkitSupportsPresentationMode&&vid.webkitSupportsPresentationMode("picture-in-picture")){
+      vid.webkitSetPresentationMode("picture-in-picture");
+    }
+  }
+});
+</script>
 </body>
 </html>`
   res.end(body)
@@ -3028,7 +3143,7 @@ app.get('/embed.html', async function(req, res) {
   if ( controls == VALID_CONTROLS[0] ) {
     body += ' controls'
   }
-  body += '></video><script>var video=document.getElementById("video");if(Hls.isSupported()){var hls=new Hls('
+  body += ' playsinline webkit-playsinline autopictureinpicture></video><script>var video=document.getElementById("video");document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden"&&!video.paused){if(document.pictureInPictureEnabled&&video.requestPictureInPicture){video.requestPictureInPicture().catch(function(){})}else if(video.webkitSupportsPresentationMode&&video.webkitSupportsPresentationMode("picture-in-picture")){video.webkitSetPresentationMode("picture-in-picture")}}});if(Hls.isSupported()){var hls=new Hls('
 
   if ( startFrom != VALID_START_FROM[1] ) {
     body += '{startPosition:0,liveSyncDuration:32400,liveMaxLatencyDuration:32410}'
@@ -3317,6 +3432,44 @@ app.get('/favicon.svg', async function(req, res) {
 
   res.writeHead(200, {'Content-Type': 'image/svg+xml'})
   res.end(body)
+})
+
+// PWA manifest
+app.get('/manifest.json', async function(req, res) {
+  if ( ! (await protect(req, res)) ) return
+
+  var cp = ''
+  if ( session.protection.content_protect ) {
+    cp = '?content_protect=' + session.protection.content_protect
+  }
+
+  var manifest = {
+    name: appname,
+    short_name: appname,
+    start_url: http_root + '/' + cp,
+    display: 'browser',
+    background_color: '#000000',
+    theme_color: '#000000',
+    icons: [
+      {
+        src: http_root + '/favicon.svg' + cp,
+        sizes: 'any',
+        type: 'image/svg+xml',
+        purpose: 'any'
+      }
+    ]
+  }
+
+  res.writeHead(200, {'Content-Type': 'application/manifest+json'})
+  res.end(JSON.stringify(manifest))
+})
+
+// PWA service worker
+app.get('/sw.js', async function(req, res) {
+  if ( ! (await protect(req, res)) ) return
+
+  res.writeHead(200, {'Content-Type': 'application/javascript'})
+  res.end('self.addEventListener("install",function(e){self.skipWaiting()});self.addEventListener("activate",function(e){e.waitUntil(clients.claim())});self.addEventListener("fetch",function(e){e.respondWith(fetch(e.request))});')
 })
 
 // Listen for highlights requests
